@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-dish-rack",
+    "date": "2026-11-29",
+    "title": "The Dish Rack",
+    "blurb": "Clean plates go onto one pile in a known order, servers take them off the top, and you have a list of the order they left. Was that possible? It looks like a search over every interleaving, until you notice you never actually have a choice.",
+    "difficulty": "Medium",
+    "minutes": 10,
+    "tags": [
+      "stacks",
+      "simulation",
+      "greedy"
+    ],
+    "prompt": "In a busy kitchen, the dishwasher puts clean plates onto a single pile, one at a time, in a fixed order. Each plate has a distinct number painted on the rim. Whenever they like, a server can take the plate on top of the pile. Servers can only ever take the top plate, and the dishwasher can only ever add to the top.\n\nBy the end of the shift every plate has been put on the pile and taken off again. You're given two arrays:\n\n• on: the order the plates went onto the pile.\n• off: the order the plates were taken off.\n\nReturn true if some sequence of 'put a plate on' and 'take the top plate off' actions produces exactly that off order, and false if no sequence can.\n\nAt first this looks like a search: after every plate goes on, you could take the top one or wait and add another, and those choices branch fast. Before you start drawing a tree, ask yourself: if the plate on top right now is the very next one that has to leave, is waiting ever a good idea?",
+    "examples": [
+      {
+        "in": "on = [1, 2, 3, 4, 5], off = [4, 5, 3, 2, 1]",
+        "out": "true  — put on 1, 2, 3, 4; take 4; put on 5; take 5; then take 3, 2, 1 from the top down"
+      },
+      {
+        "in": "on = [1, 2, 3, 4, 5], off = [4, 3, 5, 1, 2]",
+        "out": "false  — after 4, 3 and 5 leave, plates 1 and 2 are still on the pile with 2 on top, so 1 can't come off before 2"
+      },
+      {
+        "in": "on = [3, 1, 4, 2], off = [1, 2, 4, 3]",
+        "out": "true  — put on 3, 1; take 1; put on 4, 2; take 2, 4, 3. The numbers are just labels, they don't need to be in order"
+      }
+    ],
+    "constraints": [
+      "1 ≤ on.length ≤ 1000",
+      "off.length == on.length",
+      "All values in on are distinct, and off is a rearrangement of on.",
+      "Aim for O(n) time with one pass over on."
+    ],
+    "whyItMatters": "The turn is that a problem dressed up as a search has no real choices in it. Suppose the plate on top of the pile is exactly the next one in off. If you put another plate on instead, the wanted plate is buried, and it can't come out until the new plate leaves first. But the new plate leaves later in off than the wanted one, because the wanted one is next. That's a contradiction, so taking it immediately is forced. And if the top plate isn't the next one due, taking it would serve the wrong plate, so the only legal move is to put another plate on. Every step has exactly one sensible move, so you just play the game out and see whether you get stuck.\n\nThis is the habit worth keeping: before you search, check whether each choice is actually forced. A lot of 'try every possibility' problems collapse into a straight simulation once you argue that one option can never be better than the other. That argument is also what makes the greedy answer trustworthy rather than lucky.\n\nA bonus for the curious: when the plates go on in order 1, 2, …, n, Knuth showed that an off order is achievable exactly when it never contains a high, then low, then middle pattern. In example 2, the plates 5, 1, 2 form that pattern, which is why it fails.",
+    "hint": "Simulate the pile. After each plate goes on, look at the top: if it's the next plate in off, is there any reason not to take it right away? What happens to it if you put another plate on top first?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function canServe(on, off) {\n  const pile = [];\n  let j = 0; // index of the next plate a server will take\n\n  for (const plate of on) {\n    pile.push(plate);\n    // The top plate is the next one due? Take it now. Waiting only buries it.\n    while (pile.length > 0 && pile[pile.length - 1] === off[j]) {\n      pile.pop();\n      j++;\n    }\n  }\n  // Every plate was served exactly when it had to be, or we got stuck.\n  return j === off.length;\n}\n",
+      "notes": "Why it works: at every moment there is only one move that can still lead to success. If the top plate is the next one due in off, you must take it now, because burying it under a plate that leaves later would block it forever. If the top plate isn't the one due, taking it would serve the wrong plate, so the only option is to put on the next plate. The loop follows those forced moves. If it reaches the end of on and every plate in off has been served, the order is possible. If plates are still stuck on the pile, no sequence could have done better.\n\nTrace example 1, on = [1,2,3,4,5], off = [4,5,3,2,1]: put on 1, 2, 3 (none is 4). Put on 4, which is due, so take it, and now 5 is due. The top is 3, not 5. Put on 5 and take it, and now 3 is due. Take 3, then 2, then 1. All 5 served, so true ✓.\n\nTrace example 2, off = [4,3,5,1,2]: put on 1, 2, 3, 4. Take 4, then 3 (it's next and on top). Now 5 is due but 2 is on top, so put on 5 and take it. Now 1 is due, but 2 is on top and there are no plates left to put on. Only 3 of 5 served, so false ✓.\n\nTrace example 3, on = [3,1,4,2], off = [1,2,4,3]: put on 3 (1 is due, no). Put on 1 and take it, so 2 is due. Top is 3, so put on 4, still no. Put on 2 and take it, so 4 is due. Take 4, then 3. All 4 served, so true ✓.\n\nO(n) time: each plate is put on once and taken off at most once, so the inner while loop does O(n) work in total across the whole run. O(n) extra space for the pile. If you're allowed to overwrite on, you can reuse its front portion as the pile and get O(1) extra space."
+    }
+  },
+  {
     "id": "the-cipher-twins",
     "date": "2026-11-28",
     "title": "The Cipher Twins",
