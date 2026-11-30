@@ -22,6 +22,48 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-polite-ants",
+    "date": "2026-11-30",
+    "title": "The Polite Ants",
+    "blurb": "Ants march along a plank, and every time two bump heads they both turn around. When does the last one fall off? It looks like a collision simulator, until you stop caring which ant is which.",
+    "difficulty": "Easy",
+    "minutes": 8,
+    "tags": [
+      "math",
+      "simulation",
+      "arrays"
+    ],
+    "prompt": "A plank is n units long, with its ends at position 0 and position n. Some ants are standing on it, each at a different whole-number position from 0 to n, and every ant is facing either left or right. You're given:\n\n• n: the length of the plank.\n• left: the positions of the ants walking left (towards 0).\n• right: the positions of the ants walking right (towards n).\n\nWhen the clock starts, every ant walks at exactly 1 unit per second in the direction it's facing. Ants are very polite: whenever two ants meet head-on, they both instantly turn around and carry on at the same speed in their new directions. Turning takes no time, and ants can meet halfway between whole numbers. An ant that reaches either end of the plank falls off at that moment (an ant standing on an end and facing off the plank falls off at time 0).\n\nReturn the moment the last ant falls off the plank.\n\nThe tempting approach is to simulate: move every ant half a unit at a time, look for pairs that bump into each other, flip them, repeat. That works, but the bookkeeping is fiddly and the bounces can ripple back and forth across a crowded plank.\n\nBefore you write a simulator, watch one collision from far away, without your glasses on. Two dots approach each other, touch, and move apart. Could you tell whether they bounced or simply walked through each other?",
+    "examples": [
+      {
+        "in": "n = 10, left = [6], right = [2]",
+        "out": "8  — they meet at 4 after 2 seconds and turn around. The first ant walks back from 4 to 0 (falls at 6 s), the second walks from 4 to 10 (falls at 8 s)"
+      },
+      {
+        "in": "n = 4, left = [4, 3], right = [0, 1]",
+        "out": "4  — several bumps happen, but the ant starting at 0 facing right and the ant starting at 4 facing left each 'need' 4 seconds of walking, and nothing needs longer"
+      },
+      {
+        "in": "n = 7, left = [], right = [0, 1, 2, 3, 4, 5, 6, 7]",
+        "out": "7  — nobody ever meets. The ant at 7 falls off immediately and the ant at 0 is the last to go, after walking the whole plank"
+      }
+    ],
+    "constraints": [
+      "1 ≤ n ≤ 10^4",
+      "0 ≤ left.length, right.length ≤ n + 1",
+      "All positions are whole numbers from 0 to n, and no two ants share a position.",
+      "At least one ant is on the plank.",
+      "Aim for O(left.length + right.length) time and O(1) extra space."
+    ],
+    "whyItMatters": "The turn is that a collision changes the ants' names but not the picture. Just before two ants meet, there's one dot moving right and one moving left at the same spot. Just after, there's still one dot moving right and one moving left at the same spot. If the ants were identical, bouncing off each other and walking straight through each other would look exactly the same. So pretend they're ghosts that pass through one another. Each ghost walks in a straight line until it falls off its end: a left-walker at position p needs p seconds, a right-walker at p needs n − p seconds. The set of positions occupied at every moment is the same as in the real bouncing version, so the moment the plank empties is the same too. The answer is just the largest of those walking times.\n\nThe habit worth keeping: when a process looks messy, ask what it actually lets you observe, and whether a simpler process produces the same observations. Here the question only asks when the plank is empty, not which ant fell last, so the ants' identities don't matter and you're free to swap them whenever it's convenient. The same trick shows up with elastic collisions of equal-mass balls in physics, and it's a cousin of the invariant arguments in earlier puzzles: find the thing that doesn't change, and stop tracking the things that do.\n\n(If the question had asked which ant falls off last, you'd need one more idea: ants can never overtake each other, so their left-to-right order on the plank never changes. That's a nice follow-up to think about.)",
+    "hint": "Two ants meet at the same spot, one facing left and one facing right. Describe what you see a moment later if they bounce, then if they walk straight through each other. Is there any difference, if you don't care which ant is which?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function lastFall(n, left, right) {\n  // Collisions only swap which ant is which. Pretend the ants walk\n  // straight through each other: each one just keeps going until it\n  // drops off its own end.\n  let last = 0;\n  for (const p of left) last = Math.max(last, p);       // walks to 0\n  for (const p of right) last = Math.max(last, n - p);  // walks to n\n  return last;\n}\n",
+      "notes": "Why it works: replace every bounce with the two ants walking through each other and swapping name tags. At every instant, the set of occupied positions and their directions is the same in both versions, because a bounce and a pass-through both leave one ant heading left and one heading right from the meeting point. So the plank empties at the same moment in both. In the pass-through version nobody ever changes direction, so an ant walking left from p falls off at time p, and an ant walking right from p falls off at time n − p. The last fall is the maximum of all of those.\n\nTrace example 1, n = 10, left = [6], right = [2]. The real ants meet at 4 at t = 2 and turn around. One walks 4 units back to 0 and falls at t = 6, the other walks 6 units to 10 and falls at t = 8. The ghost version says the left-walker needs 6 seconds and the right-walker needs 10 − 2 = 8 seconds, so the answer is max(6, 8) = 8 ✓. Notice that the times 6 and 8 match exactly; only the ants they belong to swapped.\n\nTrace example 2, n = 4, left = [4, 3], right = [0, 1]. Left-walkers need 4 and 3 seconds, right-walkers need 4 − 0 = 4 and 4 − 1 = 3 seconds. The maximum is 4 ✓. You never have to work out the bumps at all.\n\nTrace example 3, n = 7, left = [], right = [0..7]. The right-walkers need 7, 6, 5, 4, 3, 2, 1 and 0 seconds. The maximum is 7, from the ant at 0 ✓.\n\nO(k) time, where k is the number of ants, and O(1) extra space. A shorter way to write it is Math.max(0, ...left, ...right.map(p => n - p)), which does the same thing; the loops just avoid building a temporary array."
+    }
+  },
+  {
     "id": "the-dish-rack",
     "date": "2026-11-29",
     "title": "The Dish Rack",
