@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-quarreling-lanterns",
+    "date": "2026-12-01",
+    "title": "The Quarreling Lanterns",
+    "blurb": "Every pair of signal towers argues over how many of their lamps disagree, and you need the grand total of every argument. It looks like you must compare every pair, until you stop looking at towers and start looking at lamps.",
+    "difficulty": "Medium",
+    "minutes": 10,
+    "tags": [
+      "bit-manipulation",
+      "counting",
+      "arrays"
+    ],
+    "prompt": "Along a mountain ridge stand n signal towers. Each tower has a row of lamps, and each lamp is either lit or dark. A tower's display is written as a whole number in binary: bit b is 1 when lamp b is lit. So a tower showing 14 (binary 1110) has lamps 1, 2 and 3 lit and lamp 0 dark.\n\nTowers are quarrelsome. Whenever two towers look at each other, they argue about every lamp position where one of them is lit and the other is dark. The size of their quarrel is the number of positions where they disagree. (For example, 4 = 0100 and 14 = 1110 disagree at lamps 1 and 3, so their quarrel has size 2.)\n\nGiven an array nums of the n tower displays, return the total size of all quarrels: the sum, over every unordered pair of towers, of the number of lamp positions where the two disagree.\n\nThe obvious way is to take every pair, XOR the two numbers, and count the 1 bits. That's fine for three towers, but with ten thousand towers there are about fifty million pairs, and doing it by hand for even eight towers is already 28 comparisons.\n\nBefore you start pairing towers up, flip the question around. Pick one single lamp position and look only at that lamp across the whole ridge. How many quarrels involve that lamp?",
+    "examples": [
+      {
+        "in": "nums = [4, 14, 2]",
+        "out": "6  — 4 = 0100, 14 = 1110, 2 = 0010. The pairs (4, 14), (4, 2) and (14, 2) disagree at 2, 2 and 2 lamps, so the total is 6"
+      },
+      {
+        "in": "nums = [4, 14, 4]",
+        "out": "4  — the two 4s agree everywhere (0), and each of them disagrees with 14 at lamps 1 and 3 (2 + 2)"
+      },
+      {
+        "in": "nums = [0, 1, 2, 3, 4, 5, 6, 7]",
+        "out": "48  — every 3-lamp pattern appears once. At each of the 3 lamp positions, 4 towers are lit and 4 are dark, giving 4 × 4 = 16 quarrels per lamp, and 3 × 16 = 48"
+      }
+    ],
+    "constraints": [
+      "1 ≤ nums.length ≤ 10^4",
+      "0 ≤ nums[i] < 2^30, so every display fits in 30 lamps",
+      "A single tower has no one to quarrel with, so its answer is 0.",
+      "Aim for O(30 · n) time and O(1) extra space, which beats checking every pair."
+    ],
+    "whyItMatters": "The turn is changing what you loop over. The question is phrased in terms of pairs of towers, so your first instinct is to loop over pairs. But each quarrel is really made of separate little disagreements, one per lamp, and lamps don't affect each other. So swap the order of the sum: instead of 'for each pair, count the lamps', do 'for each lamp, count the pairs'.\n\nFor one lamp position, a pair of towers disagrees there exactly when one is lit and the other is dark. If on towers have that lamp lit and the other n − on have it dark, the number of mixed pairs is simply on × (n − on). You don't need to know which towers they are, only how many. Add that up over the 30 lamp positions and you're done, having looked at each tower just 30 times instead of comparing it with every other tower.\n\nThe habit worth keeping: when a total is a sum over pairs (or triples, or subarrays), ask whether you can flip it into a sum over pieces and count how many pairs each piece contributes to. It's the same move as adding up a multiplication table by columns instead of rows, and it shows up all over the place: the sum of all subarray sums, the total distance between all points on a line, and counting inversions in a binary string.",
+    "hint": "Forget the towers for a moment and look at lamp 0 only. Say 3 towers have it lit and 5 have it dark. How many pairs of towers disagree about lamp 0?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function totalQuarrel(nums) {\n  // Lamp positions are independent: count each column on its own.\n  const n = nums.length;\n  let total = 0;\n  for (let b = 0; b < 30; b++) {\n    let on = 0;\n    for (const x of nums) on += (x >> b) & 1;   // towers with lamp b lit\n    total += on * (n - on);                      // every lit/dark pair disagrees here\n  }\n  return total;\n}\n",
+      "notes": "Why it works: the size of one quarrel is a sum over lamp positions (1 if the two towers disagree there, 0 if not). So the grand total is a double sum over pairs and lamps, and you're free to add it up in either order. Doing lamps on the outside: at lamp b, if on towers are lit, then a pair disagrees at b exactly when it takes one lit tower and one dark tower, and there are on × (n − on) such pairs. Summing that over all 30 positions gives the answer.\n\nTrace example 1, nums = [4, 14, 2] = [0100, 1110, 0010], n = 3. Lamp 0: nobody lit, 0 × 3 = 0. Lamp 1: 14 and 2 are lit, 2 × 1 = 2. Lamp 2: 4 and 14 are lit, 2 × 1 = 2. Lamp 3: only 14, 1 × 2 = 2. Higher lamps are all dark. Total 0 + 2 + 2 + 2 = 6 ✓.\n\nTrace example 2, nums = [4, 14, 4] = [0100, 1110, 0100]. Lamp 0: 0 × 3 = 0. Lamp 1: only 14, 1 × 2 = 2. Lamp 2: all three lit, 3 × 0 = 0, because nobody disagrees when everyone agrees. Lamp 3: only 14, 1 × 2 = 2. Total 4 ✓.\n\nTrace example 3, nums = [0..7]. Each of lamps 0, 1 and 2 is lit in exactly 4 of the 8 numbers, so each contributes 4 × 4 = 16, for 48 in total ✓. Checking all 28 pairs by hand gives the same answer, just much more slowly.\n\nO(30 · n) time and O(1) extra space. The biggest possible answer is about 5 × 10^7 pairs × 30 lamps = 1.5 × 10^9, which a JavaScript number holds exactly. Note that on × (n − on) is largest when the lamp is lit in half the towers, which is why example 3, where every lamp is split 4 to 4, has so many quarrels."
+    }
+  },
+  {
     "id": "the-polite-ants",
     "date": "2026-11-30",
     "title": "The Polite Ants",
