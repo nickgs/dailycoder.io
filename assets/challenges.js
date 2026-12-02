@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-ferrymans-rafts",
+    "date": "2026-12-02",
+    "title": "The Ferryman's Rafts",
+    "blurb": "A crowd needs to cross the river on rafts that seat two and sink past a weight limit. How few rafts will do? It looks like a matchmaking puzzle, until you ask who the heaviest traveller should ride with.",
+    "difficulty": "Easy",
+    "minutes": 8,
+    "tags": [
+      "two-pointers",
+      "greedy",
+      "sorting"
+    ],
+    "prompt": "A group of travellers is waiting to cross a river. The ferryman has as many rafts as you like, but each raft has two rules:\n\n• It carries at most two people.\n• The total weight on it must be at most limit.\n\nYou're given an array weights, where weights[i] is the weight of traveller i, and the number limit. Every traveller weighs no more than limit, so anyone can always cross alone. Each raft makes one trip.\n\nReturn the smallest number of rafts needed to get everyone across.\n\nThe tempting approach is to put the lightest people together first, since they're the easiest to fit. Try that on example 3 before you trust it.\n\nThen turn your attention to the other end of the queue. The heaviest traveller is the hardest one to find a partner for. If anyone at all can share a raft with them, who is the safest choice?",
+    "examples": [
+      {
+        "in": "weights = [3, 2, 2, 1], limit = 3",
+        "out": "3  — rafts {1, 2}, {2} and {3}. The two 2s can't share (4 > 3) and 3 can't share with anyone, so 1 rides with one of the 2s"
+      },
+      {
+        "in": "weights = [4, 8, 2, 6, 5], limit = 9",
+        "out": "3  — rafts {8}, {2, 6} and {4, 5}. Nobody fits with 8 (even 2 + 8 = 10 > 9), and five people need at least three rafts anyway"
+      },
+      {
+        "in": "weights = [1, 2, 8, 9], limit = 10",
+        "out": "2  — rafts {1, 9} and {2, 8}. Pairing the two lightest first gives {1, 2}, {8}, {9}: three rafts, one too many"
+      }
+    ],
+    "constraints": [
+      "1 ≤ weights.length ≤ 5 × 10^4",
+      "1 ≤ weights[i] ≤ limit ≤ 3 × 10^4",
+      "A raft holds one or two people, never three, even if three would fit under the limit.",
+      "Aim for O(n log n) time (one sort, then a single pass)."
+    ],
+    "whyItMatters": "The turn is deciding which person to place first. Light travellers are flexible: they fit with almost anyone, so spending them on each other wastes them. The heaviest traveller is the opposite, the most constrained person in the queue. Greedy choices are safest when you make them for the most constrained piece first, because that's where a wrong choice costs you and a right one is easiest to prove.\n\nAnd for the heaviest person, the choice is easy. If even the lightest traveller can't ride with them, nobody can, so they go alone. If the lightest can, put them together: the lightest person is the partner who 'uses up' the least of everyone else's options. After that you've shrunk the queue at one or both ends, and the same question applies again. Sort once, keep one finger on each end, and walk them towards each other.\n\nThe habit worth keeping: when a greedy rule feels right, check it with an exchange argument. Take any best answer, swap your choice into it, and show it's still a best answer. That's the difference between a hunch and a proof, and it takes about three lines here.",
+    "hint": "Sort the weights. Look at the heaviest person. Is there ever a better partner for them than the lightest person still waiting?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function minRafts(weights, limit) {\n  const w = [...weights].sort((a, b) => a - b);  // numeric sort, not the default string sort\n  let i = 0;                 // lightest person still waiting\n  let j = w.length - 1;      // heaviest person still waiting\n  let rafts = 0;\n  while (i <= j) {\n    if (w[i] + w[j] <= limit) i++;  // the lightest rides along if they fit\n    j--;                            // the heaviest always leaves on this raft\n    rafts++;\n  }\n  return rafts;\n}\n",
+      "notes": "Why it works: the heaviest waiting traveller h has to go on some raft. If the lightest traveller l can't fit with h, then nobody can (everyone else is at least as heavy as l), so h goes alone in every solution, and sending them alone costs nothing. If l does fit, sharing with l is safe. Take any optimal plan. If h is alone there, move l onto h's raft; the raft count doesn't go up. If h is with someone x, swap x and l. Now h + l fits because we checked it, and x takes l's old seat next to some y: y ≤ h, so x + y ≤ x + h ≤ limit, and it still fits. Either way there's an optimal plan that starts with our move, so we can repeat the argument on what's left.\n\nTrace example 1: sorted [1, 2, 2, 3], limit 3. 1 + 3 = 4 > 3, so 3 goes alone (1 raft). 1 + 2 = 3 fits, so {1, 2} (2 rafts). Only the other 2 is left, and it goes alone (3 rafts). Answer 3 ✓.\n\nTrace example 2: sorted [2, 4, 5, 6, 8], limit 9. 2 + 8 = 10 > 9, so 8 goes alone (1). 2 + 6 = 8 fits, so {2, 6} (2). 4 + 5 = 9 fits, so {4, 5} (3). Answer 3 ✓.\n\nTrace example 3: sorted [1, 2, 8, 9], limit 10. 1 + 9 = 10 fits, so {1, 9} (1). 2 + 8 = 10 fits, so {2, 8} (2). Answer 2 ✓.\n\nWhen i and j meet on the same person, the loop sends them across alone, which is right. Watch out for JavaScript's default sort, which compares numbers as strings and would put 10 before 9. O(n log n) for the sort plus O(n) for the walk, and O(n) extra space for the sorted copy (or O(1) if you're allowed to sort the input in place)."
+    }
+  },
+  {
     "id": "the-quarreling-lanterns",
     "date": "2026-12-01",
     "title": "The Quarreling Lanterns",
