@@ -22,6 +22,46 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-collectors-run",
+    "date": "2026-12-03",
+    "title": "The Collector's Run",
+    "blurb": "A shoebox of numbered stamps, dumped out in no order. What's the longest unbroken run of serial numbers? Sorting works, but there's a faster way, and it comes from knowing where a run begins.",
+    "difficulty": "Medium",
+    "minutes": 10,
+    "tags": [
+      "hashing",
+      "arrays"
+    ],
+    "prompt": "Your aunt has left you her stamp collection: a shoebox of stamps, each printed with a serial number. Collectors prize unbroken runs, like 41, 42, 43, 44, where every number between the ends is present.\n\nYou're given an array nums of the serial numbers, in whatever order they came out of the box. Some stamps are duplicates, and serials can be zero or negative (the printer had a strange sense of humour).\n\nReturn the length of the longest run of consecutive integers that all appear in nums. Duplicates don't make a run longer. If the box is empty, the answer is 0.\n\nSorting first and then scanning works, and it's worth doing once on example 1 to see the runs. But it costs O(n log n). Can you do it in O(n) without sorting?\n\nThe obvious hash-set approach is: for every stamp x, keep checking x + 1, x + 2, … until one is missing. That looks O(n²) on a long run, because every stamp in the run walks the rest of it. One small question fixes that: which stamp in a run is the only one that needs to do the walking?",
+    "examples": [
+      {
+        "in": "nums = [12, 4, 10, 1, 3, 2, 11]",
+        "out": "4  — the runs are 1, 2, 3, 4 (length 4) and 10, 11, 12 (length 3)"
+      },
+      {
+        "in": "nums = [7, 5, 6, 5, 9, 8, 6]",
+        "out": "5  — the distinct stamps 5, 6, 7, 8, 9 form one run. The extra 5 and 6 add nothing"
+      },
+      {
+        "in": "nums = [3, -1, 0, 20, 1, -3, 21]",
+        "out": "3  — the run is -1, 0, 1. Stamp 3 can't join it because 2 is missing, and -3 can't because -2 is missing. 20, 21 only reaches 2"
+      }
+    ],
+    "constraints": [
+      "0 ≤ nums.length ≤ 10^5",
+      "-10^9 ≤ nums[i] ≤ 10^9",
+      "nums may contain duplicates and is in no particular order.",
+      "Aim for O(n) expected time. No sorting."
+    ],
+    "whyItMatters": "The turn is noticing that a run has exactly one natural starting point: its smallest number, the one whose predecessor x − 1 is missing. If only those stamps do the walking, each run gets walked exactly once, by its own first stamp. Every other stamp does a single lookup, sees that x − 1 exists, and moves on.\n\nThat changes the cost. The code has a loop inside a loop and looks quadratic, but count the work another way: each distinct number is stepped over by the inner while loop at most once in total, because it belongs to exactly one run. So the whole thing is O(n). Charging each step to the item it touches, instead of multiplying the loop bounds, is called amortised analysis, and it's how you catch nested loops that are really linear.\n\nThe habit worth keeping: when many starting points would all redo the same work, find a rule that picks one owner for each piece of work. Here the owner is the stamp with no left neighbour.",
+    "hint": "Put every stamp in a set. A stamp x is the first stamp of its run exactly when x − 1 is not in the set. Only start counting from those.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function longestRun(nums) {\n  const seen = new Set(nums);      // O(1) lookups, and duplicates collapse for free\n  let best = 0;\n  for (const x of seen) {\n    if (seen.has(x - 1)) continue; // x - 1 exists, so x is mid-run: someone else counts it\n    let len = 1;\n    while (seen.has(x + len)) len++; // x starts a run: walk it to the end\n    if (len > best) best = len;\n  }\n  return best;\n}\n",
+      "notes": "Why it's O(n): the outer loop visits each distinct number once and does one lookup. The inner while loop only runs for a run's first stamp, and walks that run once. Every distinct number belongs to exactly one run, so the while loop takes at most n steps in total across the whole function. Set lookups are O(1) on average, so it's O(n) expected time and O(n) extra space for the set.\n\nLoop over the set, not over nums. With an input like [1, 1, 1, …, 1, 2, 3, …, k], looping over nums would make every copy of 1 walk the run again, and that's quadratic again.\n\nTrace example 1: set {12, 4, 10, 1, 3, 2, 11}. 12, 4, 3, 2 and 11 each have a predecessor in the set, so they're skipped. 10 has no 9, so it walks 10, 11, 12: length 3. 1 has no 0, so it walks 1, 2, 3, 4: length 4. Best = 4 ✓.\n\nTrace example 2: set {7, 5, 6, 9, 8} (the duplicates collapse). Only 5 has no predecessor. It walks 5, 6, 7, 8, 9: length 5 ✓.\n\nTrace example 3: set {3, -1, 0, 20, 1, -3, 21}. Starts are 3 (no 2), -1 (no -2), 20 (no 19) and -3 (no -4). 3 walks just itself (no 4): 1. -1 walks -1, 0, 1, then 2 is missing: 3. 20 walks 20, 21: 2. -3 walks just itself: 1. Best = 3 ✓.\n\nAn empty array gives an empty set, the loop never runs, and the function returns 0."
+    }
+  },
+  {
     "id": "the-ferrymans-rafts",
     "date": "2026-12-02",
     "title": "The Ferryman's Rafts",
