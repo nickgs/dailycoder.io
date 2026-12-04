@@ -22,6 +22,48 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-kings-errand",
+    "date": "2026-12-04",
+    "title": "The King's Errand",
+    "blurb": "A chess king on an endless board has a list of squares to visit, in order. How few moves will do? Counting steps across and steps up gives the wrong answer, because one diagonal step counts toward both.",
+    "difficulty": "Easy",
+    "minutes": 8,
+    "tags": [
+      "math",
+      "geometry",
+      "greedy"
+    ],
+    "prompt": "A chess king stands on an endless board whose squares are labelled with integer coordinates [x, y]. In one move the king steps to any of the 8 neighbouring squares: one step left, right, up or down, or one step diagonally.\n\nYou're given an array points of squares. The king starts on points[0] and must visit the rest in the order given: points[1], then points[2], and so on. Return the fewest moves needed to finish the errand. If there's only one square, the answer is 0.\n\nThe tempting count for a single hop is |dx| + |dy|: walk across, then walk up. That's how a rook-like walker on a street grid would do it, and it overcounts badly here. Try it on example 1.\n\nYou could also imagine searching the board for the shortest path, square by square. Don't. Look at one hop on its own and ask two questions. What's the most a single move can shrink the horizontal gap? The vertical gap? Then ask whether the king can always achieve that best case.",
+    "examples": [
+      {
+        "in": "points = [[1, 1], [3, 4], [-1, 0]]",
+        "out": "7  — (1,1) to (3,4) has gaps 2 across and 3 up: 2 diagonal moves reach (3,3), 1 more up reaches (3,4), so 3 moves. (3,4) to (-1,0) has gaps 4 and 4: 4 diagonal moves. 3 + 4 = 7"
+      },
+      {
+        "in": "points = [[2, -3], [-4, 1]]",
+        "out": "6  — the gaps are 6 across and 4 up. 4 diagonal moves up-left reach (-2, 1), then 2 moves left reach (-4, 1). |dx| + |dy| would have said 10"
+      },
+      {
+        "in": "points = [[0, 0], [0, 0], [7, 7], [7, 0]]",
+        "out": "14  — the repeated square costs 0, the pure diagonal to (7,7) costs 7, and the straight drop to (7,0) costs 7"
+      }
+    ],
+    "constraints": [
+      "1 ≤ points.length ≤ 10^5",
+      "points[i] = [x, y] with -10^9 ≤ x, y ≤ 10^9",
+      "Squares may repeat, and consecutive squares may be the same.",
+      "The squares must be visited in the given order. Passing over a later square early doesn't count as visiting it.",
+      "Aim for O(n) time and O(1) extra space. No board, no search."
+    ],
+    "whyItMatters": "The turn is a two-sided argument, and it's the cleanest kind of proof you'll meet. Lower bound: every move changes x by at most 1 and y by at most 1, so a hop needs at least |dx| moves and at least |dy| moves, which means at least max(|dx|, |dy|). Upper bound: the king can actually hit that number, by moving diagonally until one gap is closed (that takes min(|dx|, |dy|) moves) and then straight for the rest (|dx| − |dy| moves the other way round). min + (max − min) = max. When a lower bound and a construction meet, you're done: no search required.\n\nThe distance max(|dx|, |dy|) has a name, the Chebyshev distance, and it's the natural ruler for anything that can move on both axes at once: kings, eight-way game sprites, a gantry crane whose two motors run together. |dx| + |dy| (Manhattan distance) is the right ruler when the axes have to take turns. Asking \"which moves are allowed?\" before reaching for a distance formula is the habit worth keeping.\n\nThe second, quieter turn: the hops are independent. The king has to stand on each square in order, so the best errand is just the best way to do each leg, added up.",
+    "hint": "Look at a single hop with horizontal gap dx and vertical gap dy. One move can shrink each gap by at most 1, so you need at least max(|dx|, |dy|) moves. Can a few diagonal moves followed by a few straight ones always hit exactly that?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function kingsErrand(points) {\n  let moves = 0;\n  for (let i = 1; i < points.length; i++) {\n    const dx = Math.abs(points[i][0] - points[i - 1][0]);\n    const dy = Math.abs(points[i][1] - points[i - 1][1]);\n    moves += Math.max(dx, dy); // diagonals close the smaller gap, straight steps finish the larger\n  }\n  return moves;\n}\n",
+      "notes": "Why it works: each leg costs exactly max(|dx|, |dy|). It can't be fewer, because a single move shrinks the x-gap by at most 1 and the y-gap by at most 1. It can always be that few: take min(|dx|, |dy|) diagonal steps in the right direction, which closes the smaller gap and shrinks the larger one by the same amount, then walk straight along the remaining axis for max − min steps. Legs don't interact, so the total is the sum over legs. One pass, O(n) time, O(1) space. The largest possible total is about 2·10^9 × 10^5 = 2·10^14, well inside JavaScript's exact-integer range (about 9·10^15).\n\nTrace example 1: (1,1)→(3,4): dx 2, dy 3, max 3. (3,4)→(-1,0): dx 4, dy 4, max 4. Total 7 ✓.\n\nTrace example 2: (2,-3)→(-4,1): dx 6, dy 4, max 6. Total 6 ✓.\n\nTrace example 3: (0,0)→(0,0): 0. (0,0)→(7,7): dx 7, dy 7, max 7. (7,7)→(7,0): dx 0, dy 7, max 7. Total 14 ✓.\n\nA single square means the loop never runs and the answer is 0."
+    }
+  },
+  {
     "id": "the-collectors-run",
     "date": "2026-12-03",
     "title": "The Collector's Run",
