@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "two-birds-one-swap",
+    "date": "2026-12-05",
+    "title": "Two Birds, One Swap",
+    "blurb": "A row of brackets, exactly half of them opening, some in the wrong places. Swap any two at a time. How few swaps make it balanced? Usually fewer than the number of broken pairs, because a good swap mends two at once.",
+    "difficulty": "Medium",
+    "minutes": 10,
+    "tags": [
+      "strings",
+      "greedy",
+      "counting"
+    ],
+    "prompt": "You're given a string s made only of the characters '[' and ']'. Its length is even, and exactly half of its characters are '['.\n\nIn one swap you may pick any two positions, near or far, and exchange their characters. Return the fewest swaps needed to make s balanced: every '[' closes with a later ']', and no ']' ever shows up without an open '[' to close.\n\nA string that's already balanced needs 0 swaps.\n\nYou could try every possible swap and search outward from s. Don't. Scan left to right with a running balance (+1 for '[', −1 for ']') and watch how far below zero it ever dips. Each step below zero is a ']' with nothing to close, a stranded pair.\n\nThe tempting answer is one swap per stranded ']'. Example 3 shows that's too many. Ask what a single well-chosen swap does to the deepest dip.",
+    "examples": [
+      {
+        "in": "s = \"][][\"",
+        "out": "1  — the balance runs −1, 0, −1, 0, so it dips 1 below zero. Swap positions 0 and 3 to get \"[[]]\""
+      },
+      {
+        "in": "s = \"]]][[[\"",
+        "out": "2  — the balance dips to −3. Swap positions 0 and 5 to get \"[]][[]\" (now it only dips to −1), then swap positions 2 and 3 to get \"[][][]\""
+      },
+      {
+        "in": "s = \"[]]][[[]\"",
+        "out": "1  — the balance runs 1, 0, −1, −2, −1, 0, 1, 0, so two ']' are stranded. Even so, one swap fixes both: exchange positions 2 and 5 to get \"[][][][]\""
+      }
+    ],
+    "constraints": [
+      "2 ≤ s.length ≤ 10^6, and s.length is even",
+      "s contains only '[' and ']', with exactly s.length / 2 of each",
+      "A swap may exchange any two positions; they don't have to be neighbours.",
+      "Aim for O(n) time and O(1) extra space: one pass, no search."
+    ],
+    "whyItMatters": "The turn is noticing that one swap can mend two broken pairs, never more, and then proving both halves.\n\nStart by cancelling every '[' that already has its ']'. What's left always looks like ]]]…[[[: m stranded closers followed by m stranded openers, where m is the deepest the running balance dips below zero. Now swap the first stranded ']' with the last stranded '['. The outermost pair becomes [ … ], wrapped around ]]…[[ with m − 1 of each, and the balance never dips below −(m − 2). Two pairs fixed with one swap.\n\nCould a cleverer swap do better? No. Swapping positions i < j only changes the running balance between i and j, and only by 2. So the deepest dip can shrink by at most 2 per swap. It has to reach 0, which takes at least ⌈m / 2⌉ swaps, and the construction above achieves exactly that. When a lower bound and a construction meet, you're done.\n\nThe habit worth keeping: before simulating fixes one at a time, ask what a single move can change at most. That turns a search problem into a counting problem.",
+    "hint": "Track the running balance and record m, the deepest it ever goes below zero. One swap changes the balance by at most 2 anywhere along the string. So how many swaps does it take to lift a dip of m back up to 0?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function minSwaps(s) {\n  let balance = 0; // opens minus closes so far\n  let worst = 0;   // deepest the balance has dipped below zero\n  for (const ch of s) {\n    balance += ch === \"[\" ? 1 : -1;\n    worst = Math.max(worst, -balance);\n  }\n  return Math.ceil(worst / 2); // each swap mends two stranded pairs\n}\n",
+      "notes": "Why it works: worst is m, the number of stranded ']' left after greedily matching everything that can be matched. Swapping the first stranded ']' with the last stranded '[' lowers m by 2 (or from 1 to 0). No swap can lower it by more than 2, because exchanging positions i < j only shifts the running balance between them, and only by exactly 2. So the answer is ⌈m / 2⌉. One pass, O(n) time, O(1) space.\n\nTrace example 1, \"][][\": balance −1, 0, −1, 0. worst = 1, ⌈1/2⌉ = 1 ✓.\n\nTrace example 2, \"]]][[[\": balance −1, −2, −3, −2, −1, 0. worst = 3, ⌈3/2⌉ = 2 ✓.\n\nTrace example 3, \"[]]][[[]\": balance 1, 0, −1, −2, −1, 0, 1, 0. worst = 2, ⌈2/2⌉ = 1 ✓.\n\nAn already balanced string never dips below zero, so worst stays 0 and the answer is 0. The formula was also checked against a brute-force search over every valid string up to length 14."
+    }
+  },
+  {
     "id": "the-kings-errand",
     "date": "2026-12-04",
     "title": "The King's Errand",
