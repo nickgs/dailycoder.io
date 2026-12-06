@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-contrarians-echo",
+    "date": "2026-12-06",
+    "title": "The Contrarian's Echo",
+    "blurb": "A scribe rewrites a line of bits over and over: every 0 becomes 01, every 1 becomes 10. By row 50 the line is longer than every book ever written. What's the k-th symbol? You don't need to write the row, only to trace one symbol back to where it came from.",
+    "difficulty": "Easy",
+    "minutes": 8,
+    "tags": [
+      "recursion",
+      "bit-manipulation",
+      "math"
+    ],
+    "prompt": "A scribe starts with row 1, which is just \"0\". To make each new row, they copy the previous row symbol by symbol, writing \"01\" for every 0 and \"10\" for every 1.\n\nSo the first rows are:\n  row 1: 0\n  row 2: 01\n  row 3: 0110\n  row 4: 01101001\n  row 5: 0110100110010110\n\nGiven n and k, return the k-th symbol of row n, counting from 1. The answer is 0 or 1.\n\nRow n has 2^(n−1) symbols, so building it fails fast: row 50 is over 500 trillion symbols long. Don't build anything.\n\nInstead, pick one symbol and ask where it came from. Every symbol in row n was written by exactly one parent in row n − 1. Which parent wrote it, and did it copy that parent or flip it?",
+    "examples": [
+      {
+        "in": "n = 4, k = 6",
+        "out": "0  — row 4 is \"01101001\" and its 6th symbol is 0. Traced back: position 6 is the 2nd child of position 3 in row 3 (flip), position 3 is the 1st child of position 2 in row 2 (copy), position 2 is the 2nd child of position 1 in row 1 (flip). 0 → 1 → 1 → 0"
+      },
+      {
+        "in": "n = 5, k = 12",
+        "out": "1  — row 5 is \"0110100110010110\" and its 12th symbol is 1. Position 12 is the 2nd child of position 6 in row 4, which example 1 says is 0, so this one is the flip: 1"
+      },
+      {
+        "in": "n = 50, k = 1025",
+        "out": "1  — follow the parents: 1025 → 513 → 257 → 129 → 65 → 33 → 17 → 9 → 5 → 3 → 2 → 1. Every step comes from an odd position (a copy) except the step out of 2 (a flip). One flip turns the starting 0 into 1"
+      }
+    ],
+    "constraints": [
+      "1 ≤ n ≤ 50",
+      "1 ≤ k ≤ 2^(n−1), so k always points inside row n",
+      "Positions are 1-indexed: k = 1 is the first symbol of the row.",
+      "Aim for O(n) time or better, with no row ever built. A row can be up to 2^49 symbols long."
+    ],
+    "whyItMatters": "The turn is changing direction. Building forward from row 1 grows exponentially; walking backward from one symbol takes one step per row. Each position k has exactly one parent, at position ⌈k / 2⌉ one row up. An odd k is the first symbol its parent wrote, which is a copy. An even k is the second, which is a flip. So the answer is just: start from 0 and count the flips on the way up.\n\nThen comes the clever part. Halving k and asking \"odd or even?\" is reading off the binary digits of k − 1. Each 1 bit is a flip. So the k-th symbol is simply the parity of the number of 1 bits in k − 1. Example 3 shows it: 1024 = 2^10 has a single 1 bit, so the answer is 1. And n doesn't affect the answer at all. Each row starts with a full copy of the row before it, so position k means the same thing in every row long enough to contain it.\n\nThis sequence has a name, the Thue–Morse sequence, and it turns up in surprising places. It's the fairest way for two players to take turns picking teams (A B B A B A A B…), and it never contains the same block three times in a row. The habit worth keeping is this: when a structure doubles each step, don't build it. Find the parent pointer and walk up. That's the same instinct behind binary search, segment trees and heaps.",
+    "hint": "Position k in row n was written by position ⌈k / 2⌉ in row n − 1. If k is odd, it's an exact copy of that parent. If k is even, it's the flip. Keep stepping up until you reach row 1, where the only symbol is 0.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function kthSymbol(n, k) {\n  if (n === 1) return 0;                        // row 1 is just \"0\"\n  const parent = kthSymbol(n - 1, Math.ceil(k / 2));\n  return k % 2 === 1 ? parent : 1 - parent;     // odd child copies, even child flips\n}\n",
+      "notes": "Why it works: every row is produced by expanding each parent into two children, so position k in row n is child number ((k − 1) % 2) + 1 of position ⌈k / 2⌉ in row n − 1. An odd k is the first child, which copies its parent (0 → 0…, 1 → 1…). An even k is the second child, which flips it (0 → …1, 1 → …0). The recursion walks up one row per call, so it runs in O(n) time with O(n) stack depth, at most 50 frames.\n\nTrace example 1, n = 4, k = 6: 6 is even, so flip (row 3, k = 3). 3 is odd, so copy (row 2, k = 2). 2 is even, so flip (row 1, k = 1) = 0. Unwinding: row 2 gives 1, row 3 gives 1, row 4 gives 0 ✓.\n\nTrace example 2, n = 5, k = 12: 12 is even, so flip (row 4, k = 6), which is 0 from example 1. Flip gives 1 ✓.\n\nTrace example 3, n = 50, k = 1025: the chain 1025, 513, 257, 129, 65, 33, 17, 9, 5, 3 is all odd (copies), then 2 is even (one flip), ending at row 39, k = 1, which is 0. One flip makes 1 ✓.\n\nThe one-line version: the answer is the parity of the number of 1 bits in k − 1. Watch out if you write it with bitwise operators in JavaScript, though. k can be as large as 2^49, and & and >> truncate to 32 bits, so use % 2 and Math.floor(x / 2) (or BigInt) instead. The recursive version above sidesteps that, since Math.ceil(k / 2) is exact for every k below 2^53. Both versions were checked against brute-force rows up to row 20."
+    }
+  },
+  {
     "id": "two-birds-one-swap",
     "date": "2026-12-05",
     "title": "Two Birds, One Swap",
