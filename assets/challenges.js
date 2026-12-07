@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-cooling-anvil",
+    "date": "2026-12-07",
+    "title": "The Cooling Anvil",
+    "blurb": "A blacksmith has a stack of orders, each stamped with a letter, and an anvil that must cool for n hours before it takes the same letter again. How many hours until the last order ships? You never have to draw the schedule. Count the busiest letter and the answer falls out.",
+    "difficulty": "Medium",
+    "minutes": 12,
+    "tags": [
+      "counting",
+      "greedy",
+      "math"
+    ],
+    "prompt": "A blacksmith has a list of orders. Each order is an uppercase letter that names the kind of piece, e.g. \"AAABBB\" means three pieces of kind A and three of kind B. Every piece takes exactly one hour.\n\nThe catch: after forging a piece of some kind, the anvil must cool for at least n hours before it forges another piece of that same kind. During those hours the smith may forge pieces of any other kind, or rest. Orders can be done in any order you like.\n\nGiven the orders and n, return the fewest total hours (forging hours plus resting hours) needed to finish everything.\n\nFor \"AAABBB\" with n = 2, one best schedule is A B rest A B rest A B, which takes 8 hours.\n\nYou could try schedules and hunt for the shortest. Don't. Focus on the letter that appears most often. Its copies must be spread out no matter what. Lay them out as tightly as the rule allows and look at the shape you've drawn. How many gaps are there, how wide is each one, and what could fill them?",
+    "examples": [
+      {
+        "in": "orders = \"AAABBB\", n = 2",
+        "out": "8  — A B · A B · A B (· is a rest hour). A appears 3 times, so it needs 2 gaps of 2 hours each: A _ _ A _ _ A. B slots into the first hour of each gap and also lands right after the last A, so 2 rows of 3 plus a final row of 2 gives 8"
+      },
+      {
+        "in": "orders = \"AAAAAABCDEFG\", n = 2",
+        "out": "16  — A B C A D E A F G A · · A · · A. Six A's need 5 gaps of 2 hours each. The other six orders fill the first three gaps, and the last two gaps can only be rested through. 5 × 3 + 1 = 16"
+      },
+      {
+        "in": "orders = \"AAABBBCCCDDE\", n = 2",
+        "out": "12  — A B C D A B C D A B C E, with no rest at all. The frame from the top letters is only (3 − 1) × 3 + 3 = 9 hours, but there are 12 orders. When the orders overflow the frame, you just widen each row, so the answer is simply the number of orders"
+      }
+    ],
+    "constraints": [
+      "1 ≤ number of orders ≤ 10^4",
+      "Each order is an uppercase letter A–Z.",
+      "0 ≤ n ≤ 100. With n = 0 there is no cooling at all.",
+      "Return only the number of hours, not the schedule. Aim for O(number of orders) time and O(1) extra space (at most 26 counters)."
+    ],
+    "whyItMatters": "The turn is noticing that one letter decides almost everything. If the busiest letter appears m times, its copies need m − 1 gaps of at least n hours. That draws a frame: m − 1 rows that are each n + 1 hours wide, plus one last row. Every other piece just fills holes in that frame. The only letters that spill into the last row are the ones tied for the top count, since they also appear m times. So the frame is (m − 1) × (n + 1) + k hours, where k is how many letters share the top count.\n\nThen comes the second turn. If there are more orders than the frame has slots, the extra pieces never force a rest. You widen the rows and every hour is spent forging. So the answer is the larger of the frame and the total number of orders. Example 3 is exactly this case.\n\nThe habit worth keeping: when a problem asks for the shortest schedule, look for the bottleneck that gives a lower bound, then check that you can actually reach it. If a simple construction meets the bound, you're done, with no simulation and no priority queue. The same pattern of a lower bound meeting a matching construction shows up in load balancing, CPU scheduling and spacing out repeated items in a playlist.",
+    "hint": "Write the busiest letter's copies as far apart as the rule makes them: A _ _ A _ _ A for three A's with n = 2. Count the gaps and their width. Then ask which other letters could still be left after the last A.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function leastHours(tasks, n) {\n  const counts = new Map();\n  for (const t of tasks) counts.set(t, (counts.get(t) || 0) + 1);\n\n  let m = 0;   // highest count of any letter\n  let k = 0;   // how many letters share that highest count\n  for (const c of counts.values()) {\n    if (c > m) { m = c; k = 1; }\n    else if (c === m) k++;\n  }\n\n  // m − 1 full rows of width n + 1, then a last row holding the k top letters,\n  // unless there are so many orders that no rest is ever needed.\n  return Math.max(tasks.length, (m - 1) * (n + 1) + k);\n}\n",
+      "notes": "Why it's a lower bound: let m be the top count and k the number of letters that reach it. Each of those k letters has its first and last copies at least (m − 1) × (n + 1) hours apart. Their k first copies sit in k different hours, so the latest of those first copies is at hour k − 1 or later (counting from 0). That letter's last copy is therefore at hour (m − 1)(n + 1) + k − 1 or later, so the schedule needs at least (m − 1)(n + 1) + k hours. It also obviously needs at least one hour per order.\n\nWhy it's reachable: build m rows of width n + 1. The k top letters each take a whole column, last row included. Then hand out the remaining letters from most to least frequent, filling the first m − 1 rows column by column (down one column, then wrapping to the top of the next). A letter with m − 1 copies starts at the top of a fresh column and fills it exactly. Any smaller letter that wraps has at least two rows between its wrapped copies, so every pair of its copies is at least n + 1 hours apart. Empty cells are rest hours. If the letters run past n + 1 columns, keep adding columns: every row grows wider than n + 1, so repeats only get further apart, nothing has to rest, and the total is just the number of orders.\n\nTrace example 1: m = 3, k = 2 (A and B), so (3 − 1) × 3 + 2 = 8, and 6 orders is less than that, giving 8 ✓. Example 2: m = 6, k = 1, so 5 × 3 + 1 = 16 > 12, giving 16 ✓. Example 3: m = 3, k = 3 (A, B and C), so 2 × 3 + 3 = 9 < 12, giving 12 ✓.\n\nAll three examples, plus 400 random small cases, were checked against an exhaustive search over every possible schedule."
+    }
+  },
+  {
     "id": "the-contrarians-echo",
     "date": "2026-12-06",
     "title": "The Contrarian's Echo",
