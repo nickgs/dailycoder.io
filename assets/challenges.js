@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-jukebox-pairs",
+    "date": "2026-12-08",
+    "title": "The Jukebox Pairs",
+    "blurb": "A diner owner wants two songs back to back that finish exactly on the minute. How many pairs on the jukebox do that? You don't need to try every pair. Only the seconds past the minute matter, and there are just 60 of those.",
+    "difficulty": "Easy",
+    "minutes": 8,
+    "tags": [
+      "hashing",
+      "math",
+      "counting"
+    ],
+    "prompt": "An old diner jukebox holds a list of songs, given as their lengths in seconds. The owner likes to queue two songs back to back so that, together, they end exactly on a minute mark. That means their combined length is a multiple of 60.\n\nGiven the list songs, count the pairs of different songs (i < j) whose lengths add up to a multiple of 60. Two songs with the same length still count as different songs.\n\nFor songs = [30, 20, 150, 100, 40], the pairs 30 + 150 = 180, 20 + 100 = 120 and 20 + 40 = 60 all land on a minute mark, so the answer is 3.\n\nChecking every pair works, but it's slow when the jukebox is big. Here's a better question: does it matter that a song is 150 seconds rather than 30? What's the only thing about a song's length that decides whether it can finish a minute with another song?",
+    "examples": [
+      {
+        "in": "songs = [30, 20, 150, 100, 40]",
+        "out": "3  — the seconds past the minute are 30, 20, 30, 40, 40. A 30 needs another 30, and a 20 needs a 40. That gives 30 + 150, 20 + 100 and 20 + 40"
+      },
+      {
+        "in": "songs = [60, 60, 60]",
+        "out": "3  — every song ends exactly on a minute, so each one needs a partner that is also 0 seconds past the minute. Three songs make 3 pairs: (1st, 2nd), (1st, 3rd), (2nd, 3rd)"
+      },
+      {
+        "in": "songs = [90, 30, 45, 75, 150, 15]",
+        "out": "5  — the seconds past the minute are 30, 30, 45, 15, 30, 15. The three 30s pair with each other: 3 pairs. The 45 pairs with each 15: 2 more pairs (45 + 75 = 120, 45 + 15 = 60). The two 15s can't pair with each other (30 seconds), so 3 + 2 = 5"
+      }
+    ],
+    "constraints": [
+      "1 ≤ number of songs ≤ 6 × 10^4",
+      "1 ≤ each song length ≤ 500 seconds",
+      "Count pairs of positions i < j, so the same two songs are never counted twice and a song never pairs with itself.",
+      "Aim for one pass, O(n) time, and O(1) extra space (60 counters)."
+    ],
+    "whyItMatters": "The turn is throwing away everything that doesn't matter. Whether two lengths add to a multiple of 60 depends only on their remainders after dividing by 60. So 150 seconds behaves exactly like 30, and a jukebox of thousands of songs collapses into 60 buckets. A song that is r seconds past the minute needs a partner that is 60 − r past it.\n\nThen comes the second turn, which is the same one behind the classic two-sum problem. Walk through the list once, and for each song ask: how many songs I've already seen would complete my minute? Add that many, then drop this song into its bucket. Each pair is counted exactly once, when its second song arrives, so there's no double counting to fix afterwards.\n\nThe trap is the two remainders that pair with themselves. A 30 needs another 30, and a 0 needs another 0, not a 60, because there is no bucket 60. Example 2 and example 3 are there to catch exactly that. The habit worth keeping: when a question is only about divisibility, work with remainders, and when it's about pairs, count partners you've already passed instead of searching for them.",
+    "hint": "Replace every length with its remainder mod 60. Now go through the list once, keeping a count of how many songs you've seen with each remainder. A song with remainder r pairs with every earlier song whose remainder is (60 − r) mod 60. Watch the songs with remainder 0.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function minutePairs(songs) {\n  // seen[r] = how many earlier songs left remainder r (mod 60)\n  const seen = new Array(60).fill(0);\n  let pairs = 0;\n  for (const s of songs) {\n    const r = s % 60;\n    // the partner must leave 60 - r; for r = 0 that's 0, not 60\n    pairs += seen[(60 - r) % 60];\n    seen[r]++;\n  }\n  return pairs;\n}\n",
+      "notes": "Why it works: (a + b) is a multiple of 60 exactly when (a mod 60) + (b mod 60) is 0 or 60. So a song with remainder r needs a partner with remainder 60 − r, and a song with remainder 0 needs a partner with remainder 0. The (60 − r) % 60 handles both cases in one expression. Each song looks up its partners among the songs before it, then joins its own bucket, so every pair i < j is counted exactly once, when j is reached. That's O(n) time with 60 counters.\n\nTrace example 1, songs = [30, 20, 150, 100, 40]: 30 (r 30) finds 0 earlier 30s. 20 (r 20) finds 0 earlier 40s. 150 (r 30) finds one earlier 30, pairs = 1. 100 (r 40) finds one earlier 20, pairs = 2. 40 (r 40) finds one earlier 20, pairs = 3 ✓.\n\nTrace example 2, songs = [60, 60, 60]: every r is 0 and looks in bucket 0, finding 0, then 1, then 2 earlier songs. 0 + 1 + 2 = 3 ✓.\n\nTrace example 3, songs = [90, 30, 45, 75, 150, 15]: remainders 30, 30, 45, 15, 30, 15. The 30s find 0, 1, 2 earlier 30s (3 pairs). The 45 finds no 15s yet. The 75 (r 15) finds the 45 (1 pair). The 15 (r 15) finds the 45 (1 pair). Total 3 + 1 + 1 = 5 ✓.\n\nA common bug is writing seen[60 - r], which looks in bucket 60 when r = 0. That bucket doesn't exist, so in JavaScript you get undefined and pairs becomes NaN. Checked against brute force on 5,000 random lists."
+    }
+  },
+  {
     "id": "the-cooling-anvil",
     "date": "2026-12-07",
     "title": "The Cooling Anvil",
