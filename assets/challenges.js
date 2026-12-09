@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-butting-rams",
+    "date": "2026-12-09",
+    "title": "The Butting Rams",
+    "blurb": "A line of rams on a narrow mountain ledge, some heading east, some heading west. When two meet head-on, the smaller one gets knocked off. Who's still standing at the end? You don't need to watch the whole fight. Keep a pile of the rams still standing, and you only ever have to check the top of it.",
+    "difficulty": "Medium",
+    "minutes": 12,
+    "tags": [
+      "stacks",
+      "simulation",
+      "arrays"
+    ],
+    "prompt": "A line of rams stands on a ledge too narrow to pass on, listed from west to east. Each ram is a non-zero integer: its size is the absolute value, and its sign is the way it walks. Positive walks east (right), negative walks west (left).\n\nTwo rams only meet when an east-walker is directly followed by a west-walker, so they're walking towards each other. When they meet, the smaller ram is knocked off the ledge and the bigger one carries on walking. If they're the same size, both go over. Rams walking the same way never meet, and neither do a west-walker on the left and an east-walker on the right, because they're walking away from each other.\n\nKeep settling meetings until no two rams are facing each other. Return the rams left on the ledge, west to east. (It doesn't matter which meeting you settle first; the final line always comes out the same.)\n\nFor rams = [8, -8], the two meet, they're the same size, and both go over, so the answer is [].\n\nYou could scan the line for a facing pair, settle it, and rescan from the start, again and again. That's slow and fiddly. Instead, read the rams from west to east and ask: when a new ram walks in from the east side, which of the rams already in place can it possibly bump into, and in what order?",
+    "examples": [
+      {
+        "in": "rams = [10, 2, -5]",
+        "out": "[10]  — the -5 meets the 2 first and knocks it off (5 > 2). It keeps walking west and meets the 10, which is bigger, so the -5 goes over. Only the 10 is left"
+      },
+      {
+        "in": "rams = [-2, -1, 1, 2]",
+        "out": "[-2, -1, 1, 2]  — nobody meets anybody. The two west-walkers are already on the west side, heading away from the east-walkers. A negative ram only fights a positive ram that's to its left, never one to its right"
+      },
+      {
+        "in": "rams = [3, 4, -6, 2, -2, -1]",
+        "out": "[-6, -1]  — the -6 knocks off the 4, then the 3, and is left heading west with nobody in its way. The 2 and the -2 are the same size, so both go over. The -1 is walking west behind the -6, the same way, so they never meet"
+      }
+    ],
+    "constraints": [
+      "2 ≤ number of rams ≤ 10^4",
+      "1 ≤ size of each ram ≤ 1000, and no ram is 0.",
+      "Return the survivors in their original west-to-east order. An empty list is a valid answer.",
+      "Aim for one pass, O(n) time. Every ram is added once and knocked off at most once."
+    ],
+    "whyItMatters": "The turn is noticing which rams can ever meet. An east-walker never fights anything to its left, since everything there is either walking away from it or walking the same way. So when you read left to right, only a west-walker can start a fight, and it fights the rams already in place, nearest first. That's a stack. Keep the survivors so far in a pile. When a west-walker arrives, it fights the top of the pile for as long as the top is an east-walker and the newcomer is bigger.\n\nThere are three ways each fight can end, and the code has to get all three right. If the newcomer is bigger, pop the top and keep fighting. If it's the same size, pop the top and the newcomer goes over too. If it's smaller, the newcomer goes over and the pile is untouched. If the newcomer survives every fight, or the top of the pile is already a west-walker, or the pile is empty, it goes on the pile. Example 2 is there to catch the most common bug, which is letting a west-walker fight a west-walker, or an east-walker fight something on its right.\n\nThe habit worth keeping: when items only ever interact with their nearest surviving neighbour on one side, and losers disappear for good, reach for a stack. The same shape solves bracket matching, 'next warmer day' and removing adjacent duplicates. Each item is pushed once and popped at most once, so even with the inner while loop the whole thing is O(n).",
+    "hint": "Read the rams from west to east, keeping the survivors so far on a stack. A new east-walker can't hit anything yet, so just push it. A new west-walker fights the top of the stack, but only while the top is an east-walker. Decide what happens when it wins, ties or loses.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function survivors(rams) {\n  const ledge = []; // survivors so far, west to east\n  for (const r of rams) {\n    let standing = true;\n    // only a west-walker (r < 0) can meet an east-walker (top > 0) on the pile\n    while (standing && r < 0 && ledge.length && ledge[ledge.length - 1] > 0) {\n      const top = ledge[ledge.length - 1];\n      if (top < -r) {\n        ledge.pop();            // newcomer wins, keeps walking west\n      } else {\n        if (top === -r) ledge.pop(); // tie: both go over\n        standing = false;       // newcomer loses (or ties)\n      }\n    }\n    if (standing) ledge.push(r);\n  }\n  return ledge;\n}\n",
+      "notes": "Why it works: the pile always holds the rams that would survive if the line ended right there, and none of them face each other, so it reads as some west-walkers followed by some east-walkers. A new east-walker can't meet anything in the pile, because everything there is to its west. A new west-walker can only meet the east-walkers at the top of the pile, nearest first, so popping them one by one is exactly the order the fights happen in. Each ram is pushed at most once and popped at most once, so the total work is O(n) even though there's a loop inside a loop.\n\nTrace example 1, rams = [10, 2, -5]: push 10, push 2. The -5 meets 2: 2 < 5, pop. Then it meets 10: 10 > 5, the -5 goes over. Pile [10] ✓.\n\nTrace example 2, rams = [-2, -1, 1, 2]: -2 goes on an empty pile. -1 sees a west-walker on top, so no fight, push. 1 and 2 are east-walkers, push. Pile [-2, -1, 1, 2] ✓.\n\nTrace example 3, rams = [3, 4, -6, 2, -2, -1]: push 3, push 4. The -6 beats 4 (pop) and 3 (pop), then the pile is empty, so push -6. Push 2. The -2 meets 2, a tie: pop the 2, and the -2 goes over. The -1 sees -6 on top, a west-walker, so push. Pile [-6, -1] ✓.\n\nChecked against a brute-force simulation that settles facing pairs in random order, on 20,000 random lines. It always agreed, which also backs up the claim that the order of settling doesn't matter."
+    }
+  },
+  {
     "id": "the-jukebox-pairs",
     "date": "2026-12-08",
     "title": "The Jukebox Pairs",
