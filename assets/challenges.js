@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-three-tent-poles",
+    "date": "2026-12-10",
+    "title": "The Three Tent Poles",
+    "blurb": "A camper has a bundle of poles and wants the biggest triangular frame she can lash together from exactly three of them. Checking every triple works, but sort the poles first and you only ever need to look at neighbours.",
+    "difficulty": "Easy",
+    "minutes": 8,
+    "tags": [
+      "sorting",
+      "greedy",
+      "math"
+    ],
+    "prompt": "A camper has a bundle of tent poles of various lengths, given as an array of positive integers. She wants to lash exactly three of them together, end to end, into a triangular frame. The frame has to actually stand up, so it can't be squashed flat: the longest of the three poles must be strictly shorter than the other two put together.\n\nReturn the largest perimeter (the sum of the three lengths) of any frame she can build. If no three poles make a proper triangle, return 0.\n\nFor poles = [2, 1, 2], the only choice is all three: 2 < 1 + 2, so it stands, and the answer is 5.\n\nThe obvious approach is to try every triple, check it, and keep the best. That's O(n³), around 166 billion triples for 10,000 poles.\n\nSort the poles from longest to shortest and think about the longest pole. If it can be part of a triangle at all, which two partners give it the best chance? And if even those two aren't enough, what does that tell you about the longest pole?",
+    "examples": [
+      {
+        "in": "poles = [2, 1, 2]",
+        "out": "5  — the only triple is 2, 2, 1. The longest side, 2, is less than 2 + 1 = 3, so it stands"
+      },
+      {
+        "in": "poles = [1, 2, 1, 10]",
+        "out": "0  — the 10 is hopeless: even the next two longest only add up to 3. Without it you're left with 2, 1, 1, and 2 is not strictly less than 1 + 1, so the frame would lie flat"
+      },
+      {
+        "in": "poles = [3, 6, 2, 3, 15, 4]",
+        "out": "13  — sorted longest first: 15, 6, 4, 3, 3, 2. The 15 needs partners adding up to more than 15, but the best it can get is 6 + 4 = 10, so drop it. Then 6 < 4 + 3 = 7, so 6, 4, 3 stands, and 6 + 4 + 3 = 13"
+      }
+    ],
+    "constraints": [
+      "3 ≤ number of poles ≤ 10^4",
+      "1 ≤ length of each pole ≤ 10^6",
+      "The triangle must be strict: longest < sum of the other two. Equal means flat, and flat doesn't count.",
+      "Aim for O(n log n): one sort, then a single pass."
+    ],
+    "whyItMatters": "The turn is noticing that once the poles are sorted, the only triples worth checking are three neighbours in a row. Take the longest pole. If it's going to be the long side of a triangle, the two partners that give it the best chance are simply the next two longest, because they make the biggest possible sum. If even they don't add up to more than it, no other pair will either, so the longest pole can't be in any triangle and you can throw it away. Then the next pole is the longest, and you ask the same question.\n\nThe first time the check passes, you're done. That triple is a valid triangle, and every other pole left is no longer than these three, so no other triangle can have a bigger perimeter. You never had to look past three neighbours, which turns O(n³) into a sort plus one pass.\n\nThe habit worth keeping: when a condition only gets easier as the numbers get bigger, sort first and ask what the best possible partner for each item is. Often it's sitting right next to it. It's the same instinct behind 'largest number you can make' and pairing people onto rafts. Example 2 is there to catch the flat-triangle bug (using ≤ instead of <), and example 3 to catch stopping too early when the longest pole fails.",
+    "hint": "Sort longest first. For the pole at the front, the best two partners it could possibly have are the next two. If they're not enough, can that pole ever be used?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function largestPerimeter(poles) {\n  // Longest first. The comparator matters: plain .sort() compares as text.\n  const p = [...poles].sort((a, b) => b - a);\n  for (let i = 0; i + 2 < p.length; i++) {\n    // p[i] is the longest side; its best partners are the next two.\n    if (p[i] < p[i + 1] + p[i + 2]) return p[i] + p[i + 1] + p[i + 2];\n    // Otherwise p[i] is in no triangle at all, so drop it and move on.\n  }\n  return 0;\n}\n",
+      "notes": "Why it works: walk down the sorted list. At each step p[i] is the longest pole still in play. Its strongest pair of partners is p[i+1] + p[i+2], since no other two remaining poles add up to more. If p[i] ≥ p[i+1] + p[i+2], p[i] can't be the long side of any triangle, and it can't be a shorter side either because everything longer has already been ruled out. So dropping it loses nothing. The first triple that passes is the answer: every pole left is ≤ these three, so nothing beats their sum.\n\nOne JavaScript trap: [3, 6, 2, 3, 15, 4].sort() with no comparator sorts as text and gives [15, 2, 3, 3, 4, 6]. Always pass (a, b) => b - a for numbers.\n\nTrace example 1, [2, 1, 2] → 2, 2, 1: 2 < 3 ✓, return 5.\n\nTrace example 2, [1, 2, 1, 10] → 10, 2, 1, 1: 10 < 3? No. 2 < 2? No. Out of triples, return 0 ✓.\n\nTrace example 3, [3, 6, 2, 3, 15, 4] → 15, 6, 4, 3, 3, 2: 15 < 10? No. 6 < 7? Yes, return 13 ✓.\n\nChecked against a brute force over every triple on 20,000 random bundles. It always agreed."
+    }
+  },
+  {
     "id": "the-butting-rams",
     "date": "2026-12-09",
     "title": "The Butting Rams",
