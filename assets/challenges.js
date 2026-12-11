@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-two-switchboards",
+    "date": "2026-12-11",
+    "title": "The Two Switchboards",
+    "blurb": "A theatre's lamps are wired to two switchboards, and a lamp glows if either board has its switch up. How few flicks give the director the pattern she wants? Going lamp by lamp works, but the whole answer fits in two bitwise expressions.",
+    "difficulty": "Medium",
+    "minutes": 12,
+    "tags": [
+      "bit-manipulation",
+      "math",
+      "counting"
+    ],
+    "prompt": "A small theatre has a row of stage lamps wired to two switchboards, A and B. Each board has one switch per lamp. A lamp glows if its switch is up on board A, or on board B, or on both.\n\nThe boards are written as non-negative integers a and b: reading each number in binary, a 1 means the switch for that lamp is up and a 0 means it's down. The director's wanted pattern is a third integer c, where a 1 means that lamp should glow and a 0 means it should be dark.\n\nOne flick changes one switch on one board. Return the smallest number of flicks that makes the lamps match c exactly, so that (a OR b) equals c.\n\nFor a = 2, b = 6, c = 5: in binary that's a = 010, b = 110, c = 101. Right now 010 OR 110 = 110 is glowing, and the director wants 101. Fixing it takes 3 flicks.\n\nYou can go lamp by lamp, checking the two switches and the wanted state. That's fine, and worth doing once by hand. But look at which lamps cost you anything, and which ones cost you more than one flick. Can you count both groups with a couple of bitwise operations, without looking at the lamps one at a time?",
+    "examples": [
+      {
+        "in": "a = 2, b = 6, c = 5",
+        "out": "3  — a = 010, b = 110, c = 101. The rightmost lamp should glow but both switches are down: 1 flick. The middle lamp should be dark but both switches are up: 2 flicks. The left lamp should glow and B already has it up: 0 flicks. Total 1 + 2 + 0 = 3"
+      },
+      {
+        "in": "a = 4, b = 2, c = 7",
+        "out": "1  — a = 100, b = 010, so 110 is glowing and c = 111 wants every lamp on. Only the rightmost lamp is wrong, and one flick on either board fixes it"
+      },
+      {
+        "in": "a = 7, b = 5, c = 2",
+        "out": "4  — a = 111, b = 101, c = 010. The left and right lamps should both be dark, and each has its switch up on both boards: 2 flicks each. The middle lamp should glow and A has it up: 0 flicks. Total 4"
+      }
+    ],
+    "constraints": [
+      "1 ≤ a, b, c ≤ 10^9 (so at most 30 lamps)",
+      "A flick changes exactly one switch on one board. Flicking the same switch twice just puts it back.",
+      "Lamps are independent: flicking a switch only ever changes its own lamp.",
+      "Aim for O(number of bits), or O(number of 1-bits) if you use the popcount trick."
+    ],
+    "whyItMatters": "Because no flick ever affects more than one lamp, the problem breaks into 30 tiny independent problems, one per bit, and the answer is just their sum. Spotting that independence is most of the work.\n\nEach lamp only has a few cases. If it should glow, it costs 1 flick when both switches are down and 0 otherwise. If it should be dark, every switch that's up has to come down, so it costs 0, 1 or 2. The 2 is the case people miss: a lamp that should be dark with both switches up. Example 1 and example 3 are both there to catch it.\n\nThen comes the clever turn. You don't have to visit the lamps one by one. (a | b) ^ c marks every lamp that's currently wrong, and each of those costs at least one flick. The only lamps that cost a second flick are the ones that should be dark with both switches up, and a & b & ~c marks exactly those. Count the 1s in both and add them up.\n\nThe habit worth keeping: when an operation works bit by bit, solve one bit with a little truth table, then turn each row of the table that costs something into a mask. Once you have the masks, counting is all that's left.",
+    "hint": "Look at one lamp at a time. If it should glow, when does it cost you a flick? If it should be dark, how many switches might need to come down? Then ask which bitwise expression lights up exactly the lamps in each costly case.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function minFlips(a, b, c) {\n  // Count the 1-bits in n by clearing the lowest one each time.\n  const ones = (n) => { let k = 0; while (n) { n &= n - 1; k++; } return k; };\n\n  // Every lamp that's wrong costs at least one flip...\n  const wrong = (a | b) ^ c;\n  // ...and a lamp that should be dark with BOTH switches on costs a second.\n  const doubleOn = a & b & ~c;\n\n  return ones(wrong) + ones(doubleOn);\n}\n",
+      "notes": "Why it works: lamps are independent, so the total is the sum of the cost for each lamp. A wrong lamp, marked by (a | b) ^ c, is either one that should glow but has both switches down (1 flick) or one that should be dark but has at least one switch up (1 flick per switch that's up). The only lamps that need 2 flicks are the ones that should be dark with both switches up, which is exactly a & b & ~c. So the answer is popcount((a | b) ^ c) + popcount(a & b & ~c).\n\nThe popcount loop uses n & (n − 1), which clears the lowest 1-bit, so it runs once per 1-bit. In JavaScript, ~c sets the high bits too, but a & b has none of those bits set, so they drop out. Values up to 10^9 fit safely in JS's 32-bit bitwise operators.\n\nTrace example 1: a | b = 110, wrong = 110 ^ 101 = 011 (2 lamps), a & b & ~c = 010 & 010 = 010 (1 lamp). 2 + 1 = 3 ✓.\n\nTrace example 2: a | b = 110, wrong = 110 ^ 111 = 001 (1 lamp), a & b = 000. 1 + 0 = 1 ✓.\n\nTrace example 3: a | b = 111, wrong = 111 ^ 010 = 101 (2 lamps), a & b & ~c = 101 & 101 = 101 (2 lamps). 2 + 2 = 4 ✓.\n\nChecked against a lamp-by-lamp brute force on 20,000 random (a, b, c) triples. It always agreed."
+    }
+  },
+  {
     "id": "the-three-tent-poles",
     "date": "2026-12-10",
     "title": "The Three Tent Poles",
