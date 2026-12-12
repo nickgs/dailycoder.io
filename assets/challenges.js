@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-fair-duels",
+    "date": "2026-12-12",
+    "title": "The Fair Duels",
+    "blurb": "A gambler logs a long run of coin flips and wants to count every stretch where one face's streak is answered by an equally long streak of the other. Checking every stretch works, but the answer is hiding in the lengths of the streaks.",
+    "difficulty": "Easy",
+    "minutes": 10,
+    "tags": [
+      "strings",
+      "counting",
+      "greedy"
+    ],
+    "prompt": "A gambler flips a coin over and over and writes the results down as a string of H (heads) and T (tails).\n\nShe calls a stretch of consecutive flips a fair duel if it is one unbroken streak of one face, immediately followed by an unbroken streak of the other face of exactly the same length. So HT, TH, HHTT, TTHH and HHHTTT are all fair duels. HTHT is not (it has four streaks, not two), and HHT is not (the streaks are 2 and 1).\n\nGiven the log, return how many fair duels it contains. Count by position: if the same pattern appears in two different places, it counts twice.\n\nFor HHTTHH the answer is 4: HHTT and HT starting at the front, then TTHH and TH further along.\n\nYou could check every stretch of the log, but that's a lot of stretches. Instead, try squashing the log down to its streak lengths. HHTTHH becomes 2, 2, 2. Where can a fair duel sit, and how many can fit in one spot?",
+    "examples": [
+      {
+        "in": "flips = \"HHTTHHTT\"",
+        "out": "6  — the streak lengths are 2, 2, 2, 2. Each of the three places where the face changes hosts two duels: HHTT and HT, then TTHH and TH, then HHTT and HT again. 2 + 2 + 2 = 6"
+      },
+      {
+        "in": "flips = \"HTHTH\"",
+        "out": "4  — every streak has length 1, so each of the four places where the face changes hosts exactly one two-flip duel: HT, TH, HT, TH"
+      },
+      {
+        "in": "flips = \"HHHTTTTHH\"",
+        "out": "5  — the streak lengths are 3, 4, 2. Between the 3 heads and 4 tails fit min(3, 4) = 3 duels: HHHTTT, HHTT, HT. Between the 4 tails and 2 heads fit min(4, 2) = 2: TTHH, TH. Total 3 + 2 = 5"
+      }
+    ],
+    "constraints": [
+      "1 ≤ flips.length ≤ 10^5",
+      "flips contains only the characters 'H' and 'T'",
+      "Duels are counted by position, so repeats in different places each count",
+      "Aim for O(n) time and O(1) extra space: one pass, no list of streaks needed"
+    ],
+    "whyItMatters": "A fair duel has to straddle exactly one place where the face changes, with its middle sitting right on that change. That ties every duel to one boundary between two neighbouring streaks. If those streaks have lengths a and b, the duels centred there have half-lengths 1, 2, … up to min(a, b), so that boundary holds min(a, b) duels. Add that up over every boundary and you have the answer.\n\nThe habit worth keeping is run-length thinking: when a string is made of long blocks of the same character, the block lengths often carry all the information you need. Compress first, and a problem about substrings becomes a small sum over neighbouring numbers.",
+    "hint": "Every fair duel contains exactly one place where H turns to T or T turns to H, and it's centred right on it. Write down the streak lengths, then ask: for two neighbouring streaks of lengths a and b, how many duels can be centred on the boundary between them?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function countFairDuels(flips) {\n  let prev = 0;   // length of the previous run\n  let cur = 1;    // length of the run we're inside\n  let total = 0;\n\n  for (let i = 1; i < flips.length; i++) {\n    if (flips[i] === flips[i - 1]) {\n      cur++;\n    } else {\n      // A boundary between two runs: it hosts min(prev, cur) duels.\n      total += Math.min(prev, cur);\n      prev = cur;\n      cur = 1;\n    }\n  }\n  // Don't forget the last boundary.\n  return total + Math.min(prev, cur);\n}",
+      "notes": "Why it works: a fair duel is a streak of k of one face followed by k of the other, so it covers exactly one face change and is centred on it. At a boundary between streaks of lengths a and b, you can pick any k from 1 up to min(a, b), and each k gives a different duel. Different boundaries give different duels, so the total is the sum of min(a, b) over neighbouring pairs of streaks. The loop only ever needs the previous streak's length and the current one, so it runs in O(n) time with O(1) space. When the log is a single streak, prev stays 0 and the answer is 0, as it should be."
+    }
+  },
+  {
     "id": "the-two-switchboards",
     "date": "2026-12-11",
     "title": "The Two Switchboards",
