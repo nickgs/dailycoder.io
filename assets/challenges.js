@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-lamplighters-longest-night",
+    "date": "2026-12-13",
+    "title": "The Lamplighter's Longest Night",
+    "blurb": "A lamplighter has a street of lamps to tend, in order, spread over a fixed number of nights, and she wants her worst night to be as short as possible. Trying every way to split the street is hopeless, but checking a single guess takes one walk down the road.",
+    "difficulty": "Medium",
+    "minutes": 15,
+    "tags": [
+      "binary-search",
+      "greedy",
+      "arrays"
+    ],
+    "prompt": "A lamplighter tends a long street of old gas lamps. Lamp i takes minutes[i] minutes to clean and relight, and she must work through them strictly in order, from the first lamp to the last.\n\nShe has exactly nights nights to do the whole street. Each night she picks up where she left off and tends a run of consecutive lamps, at least one. Every lamp must be tended exactly once, and lamps can't be split across nights.\n\nThe length of a night is the total minutes of the lamps she tends that night. Return the smallest possible length of her longest night.\n\nFor minutes = [7, 2, 5, 10, 8] over 2 nights, the best plan is [7, 2, 5] then [10, 8]: nights of 14 and 18 minutes, so the answer is 18. Every other split is worse; [7, 2, 5, 10] then [8] has a 24-minute night.\n\nThe number of ways to split a long street is huge. But turn the question around: if someone hands you a time limit, say 15 minutes a night, can you quickly tell whether she'll finish in time? And if 15 is enough, what does that tell you about 16?",
+    "examples": [
+      {
+        "in": "minutes = [7, 2, 5, 10, 8], nights = 2",
+        "out": "18  — [7, 2, 5] then [10, 8], nights of 14 and 18. With a limit of 17, the greedy walk gives [7, 2, 5], [10], [8]: three nights, one too many"
+      },
+      {
+        "in": "minutes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], nights = 5",
+        "out": "15  — [1, 2, 3, 4, 5], [6, 7], [8], [9], [10], longest 15. With a limit of 14 the greedy walk gives [1, 2, 3, 4], [5, 6], [7], [8], [9], [10]: six nights"
+      },
+      {
+        "in": "minutes = [3, 1, 4, 1, 5, 9, 2, 6], nights = 3",
+        "out": "14  — [3, 1, 4, 1, 5], [9, 2], [6], nights of 14, 11 and 6. With a limit of 13 the walk gives [3, 1, 4, 1], [5], [9, 2], [6]: four nights"
+      }
+    ],
+    "constraints": [
+      "1 ≤ nights ≤ minutes.length ≤ 10^5",
+      "1 ≤ minutes[i] ≤ 10^4",
+      "Lamps are tended in the given order; you can't rearrange them",
+      "Aim for O(n log S) time, where S is the total of all the minutes, and O(1) extra space"
+    ],
+    "whyItMatters": "The direct question, 'what's the best split?', is an optimisation over a huge number of plans. The flipped question, 'is a limit of L minutes enough?', is easy: walk down the street and keep adding lamps to tonight until the next one would push you past L, then start a new night. Packing each night as full as possible can never hurt, because finishing a lamp earlier only leaves less for later nights. If that walk uses no more than the allowed nights, L works.\n\nThe other half of the click is that the yes/no answer only flips once. If L minutes a night is enough, then L + 1 certainly is. So the limits line up as no, no, no, ..., yes, yes, yes, and you can binary search for the first yes. The answer can't be below the slowest single lamp (some night has to hold it) and can't be above the total (one night does everything), so that's your search range.\n\nThe habit worth keeping: when a problem says 'minimise the maximum' or 'maximise the minimum', try guessing the answer and asking whether the guess is achievable. If achievability only changes once as the guess grows, binary search on the answer turns a hard optimisation into a handful of easy checks. The same move solves shipping packages within D days, splitting a book among readers, and eating a pile of bananas before the guard returns.",
+    "hint": "Forget finding the best plan for a moment. If you were told 'no night may be longer than L minutes', how would you check in one pass whether she finishes within the allowed nights? Then notice that if L works, every bigger limit works too.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function longestNight(minutes, nights) {\n  // Can she finish if no night may exceed `limit` minutes?\n  const fits = (limit) => {\n    let used = 1;     // nights used so far\n    let tonight = 0;  // minutes spent tonight\n    for (const m of minutes) {\n      if (tonight + m > limit) {\n        used++;       // this lamp waits for tomorrow\n        tonight = 0;\n      }\n      tonight += m;\n    }\n    return used <= nights;\n  };\n\n  let lo = Math.max(...minutes);                 // some night holds the slowest lamp\n  let hi = minutes.reduce((a, b) => a + b, 0);   // one night does everything\n\n  while (lo < hi) {\n    const mid = Math.floor((lo + hi) / 2);\n    if (fits(mid)) hi = mid;   // mid works, maybe something smaller does too\n    else lo = mid + 1;         // mid is too tight\n  }\n  return lo;\n}",
+      "notes": "Why the check is right: for a fixed limit, filling each night as full as possible uses the fewest nights. Any valid plan's first night ends no later than the greedy first night, so greedy is always at least as far down the street, night for night. If greedy needs more than the allowed nights, nothing can do better.\n\nWhy binary search is right: fits(L) is false for small L and true from some point on, never switching back. lo starts at the slowest lamp, since a smaller limit can't hold that lamp at all, and hi starts at the total, which always fits. The loop narrows down to the first L where fits is true.\n\nTrace example 1, minutes = [7, 2, 5, 10, 8], nights = 2. lo = 10, hi = 32. mid = 21: [7, 2, 5], [10, 8] is 2 nights, fits, hi = 21. mid = 15: [7, 2, 5], [10], [8] is 3, too many, lo = 16. mid = 18: [7, 2, 5], [10, 8] is 2, fits, hi = 18. mid = 17: [7, 2, 5], [10], [8] is 3, lo = 18. lo = hi = 18 ✓.\n\nOne check is O(n), and the search makes about log2(S) checks. With S at most 10^9 that's about 30 walks down the street. Extra space is O(1)."
+    }
+  },
+  {
     "id": "the-fair-duels",
     "date": "2026-12-12",
     "title": "The Fair Duels",
