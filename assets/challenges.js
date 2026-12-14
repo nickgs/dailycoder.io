@@ -22,6 +22,46 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-spinning-marquee",
+    "date": "2026-12-14",
+    "title": "The Spinning Marquee",
+    "blurb": "A shop sign is a loop of letters that clicks round one letter at a time, and you want to know how many clicks it takes to spell a given word, or whether it ever will. You could click and check over and over, but every possible reading is already sitting inside one longer string.",
+    "difficulty": "Easy",
+    "minutes": 8,
+    "tags": [
+      "strings",
+      "pattern-matching"
+    ],
+    "prompt": "An old cinema has a marquee made of a loop of letter tiles. A window shows the whole loop flattened out as a string s. Each time the motor clicks, the first letter slides off the front and reappears at the back.\n\nSo if s = \"CAKE\", one click shows \"AKEC\", two clicks show \"KECA\", three show \"ECAK\", and the fourth click brings back \"CAKE\".\n\nGiven s and a word goal, return the smallest number of clicks (0 or more) after which the window reads exactly goal. If it never will, return -1.\n\nFor s = \"STOP\" and goal = \"POTS\", the window only ever shows STOP, TOPS, OPST and PSTO, so the answer is -1. It has the right letters, but not in an order the loop can make.\n\nYou could do the clicks one at a time and compare each reading with goal. Instead, try writing s twice in a row. Where in that longer string can you find every reading the window will ever show?",
+    "examples": [
+      {
+        "in": "s = \"LEMON\", goal = \"MONLE\"",
+        "out": "2  — LEMON → EMONL → MONLE. In s + s = \"LEMONLEMON\", MONLE starts at index 2"
+      },
+      {
+        "in": "s = \"ABCABC\", goal = \"CABCAB\"",
+        "out": "2  — ABCABC → BCABCA → CABCAB. Five clicks also work, because the sign repeats itself, but 2 is the smallest. In \"ABCABCABCABC\" the first CABCAB starts at index 2"
+      },
+      {
+        "in": "s = \"SPOTS\", goal = \"POTS\"",
+        "out": "-1  — POTS does appear inside \"SPOTSSPOTS\" (at index 1), but the window always shows 5 letters, so it can never read a 4-letter word. Check the lengths first"
+      }
+    ],
+    "constraints": [
+      "1 ≤ s.length ≤ 100 and 1 ≤ goal.length ≤ 100",
+      "s and goal contain only uppercase letters A–Z",
+      "Return the smallest number of clicks k with 0 ≤ k < s.length, or -1",
+      "A plain substring search is fine here; for very long signs, KMP or a similar linear-time search makes it O(n)"
+    ],
+    "whyItMatters": "After k clicks, the window shows the back part of s, from index k to the end, followed by the front part, the first k letters. Now look at s + s. Start reading at index k and take s.length letters: you read the rest of the first copy, then run straight into the start of the second copy. That is exactly the window after k clicks. So s + s holds every reading the sign can show, one starting at each index from 0 to s.length − 1, and the question 'how many clicks?' becomes 'where does goal first appear in s + s?'\n\nThe catch is the length check. s + s also contains lots of shorter words that are not whole readings, like POTS inside SPOTSSPOTS. Once the lengths match, any place goal appears really is a full reading. And the first match always lands before index s.length, because a match at s.length or later would mean the same reading also appears s.length places earlier.\n\nThe habit worth keeping: when something wraps around, such as a circular buffer, a necklace or a circular array, try laying two copies end to end. The wrap-around disappears and you get an ordinary straight-line problem. The same trick handles the next greater element in a circular array and the best stretch of a circular track.",
+    "hint": "After k clicks, the window shows s from index k to the end, then the first k letters of s. Where in s + s do you read exactly that? And before you search, what must be true about the lengths of s and goal?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function clicksToSpell(s, goal) {\n  // The window always shows all of s, so a different length can never match.\n  if (s.length !== goal.length) return -1;\n\n  // Reading s + s from index k gives exactly the window after k clicks.\n  // indexOf returns the first (smallest) such k, or -1 if there is none.\n  return (s + s).indexOf(goal);\n}",
+      "notes": "Why it's right: for 0 ≤ k < n (n = s.length), (s + s).slice(k, k + n) equals s.slice(k) + s.slice(0, k), which is the reading after k clicks. So goal is a reading exactly when it appears in s + s at some index below n. indexOf finds the earliest match. It can't first appear at index n or later: a match starting at k ≥ n, using only the second copy, means the same text also starts at k − n.\n\nTrace example 1: s = \"LEMON\", goal = \"MONLE\". Lengths are both 5. s + s = \"LEMONLEMON\". Index 0 reads LEMON, index 1 EMONL, index 2 MONLE, a match, so the answer is 2 ✓.\n\nTrace example 2: s = \"ABCABC\", goal = \"CABCAB\". s + s = \"ABCABCABCABC\". Index 0 reads ABCABC, index 1 BCABCA, index 2 CABCAB, a match, so the answer is 2 ✓. Index 5 matches too, but indexOf stops at the first one.\n\nTrace example 3: s = \"SPOTS\", goal = \"POTS\". The lengths are 5 and 4, so return -1 straight away ✓. Without that check, indexOf would find POTS at index 1 and return a wrong answer.\n\nCost: building s + s is O(n). JavaScript's indexOf can take O(n²) in the worst case, which is nothing at n ≤ 100. For huge inputs, run KMP on goal against s + s for O(n) total."
+    }
+  },
+  {
     "id": "the-lamplighters-longest-night",
     "date": "2026-12-13",
     "title": "The Lamplighter's Longest Night",
