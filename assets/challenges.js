@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-village-supper",
+    "date": "2026-12-15",
+    "title": "The Village Supper",
+    "blurb": "Friends scattered across a grid-street village want to pick one corner for supper so that their total walk is as short as possible. Trying every corner works but is slow, and the average spot is a trap. Split the map into its two directions and the answer falls out of a sorted list.",
+    "difficulty": "Medium",
+    "minutes": 12,
+    "tags": [
+      "math",
+      "sorting",
+      "two-pointers"
+    ],
+    "prompt": "A village is laid out on a perfect grid of streets. Every friend lives at a street corner, given as homes[i] = [x, y]. Several friends may share a corner.\n\nOn the longest night of the year they all walk to one corner for supper. Walking only along the streets, the trip from [a, b] to [x, y] is |a - x| + |b - y| blocks. The supper can be at any corner, a friend's home or an empty one.\n\nReturn the smallest possible total number of blocks walked by everyone.\n\nFor homes = [[0, 0], [0, 4], [2, 2]], holding supper at [0, 2] means walks of 2, 2 and 2, a total of 6, and nowhere does better.\n\nTrying every corner on the map is far too slow for a big village. And the obvious guess, the average position, can be badly wrong: one friend living far out of town drags the average a long way from everyone else.\n\nTwo questions to ask instead. Does an east-west step ever affect how many north-south blocks anyone walks? And if only two friends lived on a single street, where between them could they meet, and how far would they walk in total?",
+    "examples": [
+      {
+        "in": "homes = [[0, 0], [0, 4], [2, 2]]",
+        "out": "6  — x values sorted: [0, 0, 2], so east-west costs 2 - 0 = 2. y values sorted: [0, 2, 4], so north-south costs 4 - 0 = 4. Supper at [0, 2]: walks of 2, 2 and 2"
+      },
+      {
+        "in": "homes = [[1, 1], [3, 5], [6, 2], [8, 8]]",
+        "out": "20  — x values [1, 3, 6, 8]: (8 - 1) + (6 - 3) = 10. y values [1, 2, 5, 8]: (8 - 1) + (5 - 2) = 10. Any corner with x from 3 to 6 and y from 2 to 5 works, such as the empty corner [3, 2] (walks 3, 3, 3, 11) or the home at [6, 2] (walks 6, 6, 0, 8)"
+      },
+      {
+        "in": "homes = [[0, 1], [1, 0], [2, 2], [3, 1], [94, 1]]",
+        "out": "98  — x values [0, 1, 2, 3, 94]: (94 - 0) + (3 - 1) = 96. y values [0, 1, 1, 1, 2]: (2 - 0) + (1 - 1) = 2. Supper at the middle corner [2, 1]: walks 2, 2, 1, 1, 92. The average corner [20, 1] would cost 150"
+      }
+    ],
+    "constraints": [
+      "1 ≤ homes.length ≤ 10^5",
+      "0 ≤ x, y ≤ 10^9, all integers",
+      "Supper must be at a street corner (integer x and y), but any corner is allowed",
+      "Aim for O(n log n) time for the sorting and O(n) extra space"
+    ],
+    "whyItMatters": "Two separate clicks make this one work.\n\nThe first is that street distance splits in two. The east-west part of everyone's walk depends only on the supper's x, and the north-south part depends only on its y. So one 2D search becomes two 1D problems you can solve on their own and add together.\n\nThe second is what happens on a single line. Take the friend furthest west and the friend furthest east. Wherever supper is between them, those two walk exactly (east - west) blocks between them; anywhere outside, they walk more. Now peel them off and do the same with the next pair in. Each pair sits inside the one before, like nested brackets, and the middle of the sorted list is inside all of them at once. That's why the median wins and the average doesn't: the median only cares about order, so one faraway friend can't drag it out of town.\n\nIt also means you never have to name the meeting spot. Sort, then add up (far end - near end) while walking two pointers inward. The habit worth keeping: when a cost is a sum of absolute differences, think median, not mean. It's the same reason the best place for a single bus stop, warehouse or meeting point on a road is in the middle of the crowd, not at its centre of gravity.",
+    "hint": "Solve the east-west and north-south directions separately; they don't interact. Then, on one line, sort the positions and think about the two friends at the very ends: what do they walk in total if supper is anywhere between them?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function supperWalk(homes) {\n  // Walking along streets, east-west and north-south distances\n  // add up separately, so solve each direction on its own.\n  const xs = homes.map(h => h[0]).sort((a, b) => a - b);\n  const ys = homes.map(h => h[1]).sort((a, b) => a - b);\n\n  // Pair the outermost two, then the next two in, and so on.\n  // Any spot between a pair costs that pair exactly (far - near),\n  // and the middle of the sorted list sits between every pair at once.\n  const spread = (v) => {\n    let total = 0;\n    for (let i = 0, j = v.length - 1; i < j; i++, j--) {\n      total += v[j] - v[i];\n    }\n    return total;\n  };\n\n  return spread(xs) + spread(ys);\n}",
+      "notes": "Why splitting works: each walk is |a - x| + |b - y|, so the total is (sum of |a - x|) + (sum of |b - y|). The first part depends only on x, the second only on y, so minimise each on its own.\n\nWhy the pairing gives the minimum on one line: sort the positions as v[0] ≤ v[1] ≤ ... ≤ v[n-1]. For the pair (v[i], v[n-1-i]), any spot between them costs exactly v[n-1-i] - v[i], and any spot outside costs more. So the total can never be less than the sum of those gaps. A median spot (v[n/2] rounded down, or anything between the two middle values when n is even) is inside every pair at once, so it reaches that bound. With an odd count the middle friend pairs with nobody and walks 0.\n\nTrace example 2. xs = [1, 3, 6, 8]: i = 0, j = 3 adds 8 - 1 = 7; i = 1, j = 2 adds 6 - 3 = 3; total 10. ys = [1, 2, 5, 8]: adds 7, then 3, total 10. Answer 20 ✓.\n\nWatch the sort: JavaScript's default sort compares as strings, so [10, 9].sort() leaves 10 first. Always pass (a, b) => a - b for numbers.\n\nThe totals reach at most about 10^5 × 10^9 = 10^14, well inside the safe integer range. Sorting is O(n log n) and the two sorted copies are O(n) space. If you want O(n), quickselect can find the median directly and you then sum |v - median|."
+    }
+  },
+  {
     "id": "the-spinning-marquee",
     "date": "2026-12-14",
     "title": "The Spinning Marquee",
