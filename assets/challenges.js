@@ -22,6 +22,46 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-warming-huts",
+    "date": "2026-12-16",
+    "title": "The Warming Huts",
+    "blurb": "A frozen trail has a row of marker posts, and a few of them have a warming hut. For every post you want to know how far it is to the nearest hut. Searching outward from every post works but repeats itself; two quick walks along the trail, one each way, settle it.",
+    "difficulty": "Easy",
+    "minutes": 8,
+    "tags": [
+      "arrays",
+      "two-pass",
+      "dynamic-programming"
+    ],
+    "prompt": "A winter trail is marked by a straight row of posts, one step apart, written as a string trail. A post is \"H\" if it has a warming hut and \".\" if it doesn't. There is at least one hut.\n\nThe rangers want a sign on every post saying how many steps it is to the nearest hut, in either direction. A post with a hut gets 0.\n\nReturn an array dist where dist[i] is the number of steps from post i to the closest \"H\".\n\nFor trail = \"H..H\", the signs read [0, 1, 1, 0]: each middle post is one step from a hut.\n\nYou could stand at every post and search left and right until you bump into a hut, but on a long trail with few huts that's a lot of repeated walking. Instead, picture a ranger skiing the trail from west to east, who only remembers the last hut she passed. What can she write on each sign? What's missing from her answer, and how would a second ranger fill it in?",
+    "examples": [
+      {
+        "in": "trail = \"..H...H.\"",
+        "out": "[2, 1, 0, 1, 2, 1, 0, 1]  — the post between the two huts at index 4 is 2 steps from each. The last post is 1 step back to the hut at index 6"
+      },
+      {
+        "in": "trail = \".....H\"",
+        "out": "[5, 4, 3, 2, 1, 0]  — the only hut is at the far east end, so a west-to-east sweep alone knows nothing until the very end. The east-to-west sweep supplies every answer"
+      },
+      {
+        "in": "trail = \"H.....H\"",
+        "out": "[0, 1, 2, 3, 2, 1, 0]  — distances climb away from each hut and meet in the middle. Post 3 is 3 steps from both"
+      }
+    ],
+    "constraints": [
+      "1 ≤ trail.length ≤ 10^5",
+      "trail contains only \"H\" and \".\", with at least one \"H\"",
+      "Aim for O(n) time and O(1) extra space beyond the output array"
+    ],
+    "whyItMatters": "The nearest hut to any post is either the closest one to its west or the closest one to its east. There's no third option. Each of those is easy to find on its own: ski west to east remembering the last hut you passed, and every post's \"hut behind me\" distance is just how far you've come since then. Then ski back east to west and do the same for \"hut ahead of me\". The answer at each post is the smaller of the two.\n\nSo a question that looks like it needs a search from every post turns into two plain sweeps, with only one number to remember in each.\n\nThe habit worth keeping: when every position needs something from both sides (nearest X, product of everything except me, how much rain sits above each spot), try one pass from the left, one from the right, and combine them. Each pass only has to see one way.",
+    "hint": "The closest hut is either to the left or to the right. Walk the trail once from the left, remembering where the last hut was. Then walk it once from the right and keep the smaller distance.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function nearestHut(trail) {\n  const n = trail.length;\n  const dist = new Array(n);\n\n  // Sweep 1, west to east: how far back is the last hut I passed?\n  let last = -Infinity;\n  for (let i = 0; i < n; i++) {\n    if (trail[i] === \"H\") last = i;\n    dist[i] = i - last; // Infinity until the first hut appears\n  }\n\n  // Sweep 2, east to west: how far ahead is the next hut?\n  // Keep whichever of the two is closer.\n  last = Infinity;\n  for (let i = n - 1; i >= 0; i--) {\n    if (trail[i] === \"H\") last = i;\n    dist[i] = Math.min(dist[i], last - i);\n  }\n\n  return dist;\n}",
+      "notes": "Why it's correct: for post i, let L be the nearest hut at or to its left and R the nearest at or to its right. Any other hut is further away than one of those, so the answer is min(i - L, R - i). Sweep 1 computes i - L (Infinity when there's no hut on the left yet), and sweep 2 computes R - i (Infinity when there's none on the right) and takes the minimum. Since there's at least one hut, at least one of the two is finite.\n\nTrace example 1, \"..H...H.\". Sweep 1 gives [∞, ∞, 0, 1, 2, 3, 0, 1]. Sweep 2 alone would give [2, 1, 0, 3, 2, 1, 0, ∞]. Taking the smaller at each post: [2, 1, 0, 1, 2, 1, 0, 1] ✓.\n\nUsing -Infinity and Infinity as \"no hut seen yet\" avoids special cases: i - (-Infinity) is Infinity, and Math.min ignores it. If you'd rather avoid Infinity, start last at -n and 2n instead; any distance of n or more can never win.\n\nEach post is visited twice, so it's O(n) time, and apart from the output array only one variable is used.\n\nAnother way: a breadth-first search that starts from every hut at once and spreads one step per round gives the same answer, and it's the version that carries over to 2D grids (nearest exit, rotting oranges). On a single line, the two sweeps are simpler."
+    }
+  },
+  {
     "id": "the-village-supper",
     "date": "2026-12-15",
     "title": "The Village Supper",
