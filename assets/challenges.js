@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-paper-dragon",
+    "date": "2026-12-17",
+    "title": "The Paper Dragon",
+    "blurb": "Fold a strip of paper in half again and again, then open it up and read the creases. Forty folds would leave more creases than you could ever write out, yet you can name any single one of them in a few seconds once you spot how each fold hides the folds before it.",
+    "difficulty": "Medium",
+    "minutes": 12,
+    "tags": [
+      "recursion",
+      "bit-manipulation",
+      "math"
+    ],
+    "prompt": "Take a long strip of paper lying flat on the table. Fold it in half by lifting the right end and laying it on top of the left end. Now fold the doubled strip in half the same way, right end over onto the left. Do this n times in total, then unfold the strip and lay it flat with the same side up as when you started.\n\nThe strip now has 2^n − 1 creases, evenly spaced. Each one is either a valley \"V\" (it dips down, like the inside of a V) or a mountain \"M\" (it pokes up). Number the creases 1, 2, 3, … from left to right.\n\nAfter one fold there is a single crease: \"V\".\nAfter two folds, reading left to right: \"VVM\".\nAfter three folds: \"VVMVVMM\".\n\nGiven n and k, return the direction of crease k: \"V\" or \"M\".\n\nn can be as large as 50, so the full strip has about a quadrillion creases. You cannot write it out. Look at the three strips above for a while. What is always in the middle? How do the left half and the right half relate to each other? And, for a bigger surprise, what do you see if you read only the creases at even positions?",
+    "examples": [
+      {
+        "in": "n = 3, k = 6",
+        "out": "\"M\"  — the strip is V V M V V M M, and the 6th crease is M"
+      },
+      {
+        "in": "n = 4, k = 10",
+        "out": "\"V\"  — the four-fold strip is VVMVVMM V VVMMVMM. Crease 8 is the middle, and the right half is the left half read backwards with every crease flipped. Crease 10 mirrors crease 16 − 10 = 6 on the left, which is M, so crease 10 is V"
+      },
+      {
+        "in": "n = 40, k = 12",
+        "out": "\"M\"  — the same answer you'd get with only 4 folds. Folding more never changes a crease near the left end; it only adds new creases in between"
+      }
+    ],
+    "constraints": [
+      "1 ≤ n ≤ 50",
+      "1 ≤ k ≤ 2^n − 1",
+      "Every fold goes the same way: right end lifted over onto the left end",
+      "Aim for O(log k) time and O(1) space; building the strip is out of reach"
+    ],
+    "whyItMatters": "There are two good ideas hiding here. The first is self-similarity: after n folds the strip is the (n−1)-fold strip, then a V in the middle, then the (n−1)-fold strip read backwards with every crease flipped. That alone gives you a recursion that throws away half the strip at every step. The second is better: the creases at even positions are just the strip from one fold earlier, and the creases at odd positions are the ones the last fold made, alternating V, M, V, M. Once you see that, a crease you can't even draw becomes a two-line answer. Looking at a pattern from a different angle, here evens and odds instead of left and right, often turns a good solution into a tiny one.",
+    "hint": "Write out the three-fold strip, V V M V V M M, and cover up every other crease. Read just positions 1, 3, 5, 7, then just positions 2, 4, 6. One of those you've seen before. What does that tell you to do with k when it's even?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function creaseAt(n, k) {\n  // Creases at even positions were made by earlier folds,\n  // and they read exactly like a strip folded one fewer time.\n  // So halve k until it's odd.\n  while (k % 2 === 0) k /= 2;\n  // The newest creases (odd positions) alternate V, M, V, M, ...\n  return k % 4 === 1 ? \"V\" : \"M\";\n}",
+      "notes": "Why it works: measure the strip in steps of 1/2^n, so crease k sits at k steps from the left. The first n − 1 folds only ever crease the strip at even positions, and unfolding them gives exactly the (n − 1)-fold strip, so crease 2j has the same direction as crease j of a strip folded n − 1 times. The last fold adds every odd-position crease. At that moment the strip is a stack of 2^(n−1) layers, and walking along the original strip those layers face up, down, up, down, … so the new creases alternate V, M, V, M. Crease k is the ((k + 1) / 2)-th of these, which is V when k leaves remainder 1 on division by 4 and M when it leaves 3. So: divide out factors of 2 until k is odd, then check k % 4. This also explains example 3: n never appears in the answer, as long as crease k exists.\n\nTrace n = 4, k = 10: 10 is even, so halve to 5. 5 is odd and 5 % 4 = 1, so the crease is V. Check n = 3, k = 6: halve to 3, and 3 % 4 = 3, so M.\n\nThe mirror recursion from the hint works too: with mid = 2^(n−1), crease mid is V, a crease left of mid is the same as on the (n − 1)-fold strip, and a crease right of mid is the flip of crease 2^n − k on that strip. That's O(n) steps.\n\nPlain division is used instead of >> because JavaScript's bit operators work on 32-bit integers, and k can be as large as 2^50 − 1. That is still well inside Number's exact range of 2^53.\n\nComplexity: O(log k) time, O(1) space. If you trace this sequence on graph paper, turning left at each V and right at each M, you get the Heighway dragon curve, which is where the title comes from."
+    }
+  },
+  {
     "id": "the-warming-huts",
     "date": "2026-12-16",
     "title": "The Warming Huts",
