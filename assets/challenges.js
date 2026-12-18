@@ -22,6 +22,46 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-codebreakers-tally",
+    "date": "2026-12-18",
+    "title": "The Codebreaker's Tally",
+    "blurb": "You know the secret code and someone has just made a guess. Tell them how many digits are spot on and how many are right but misplaced, without getting tangled up in repeated digits. There is a way to skip the matching-up entirely.",
+    "difficulty": "Easy",
+    "minutes": 8,
+    "tags": [
+      "hashing",
+      "counting",
+      "strings"
+    ],
+    "prompt": "You are running a game of Bulls and Cows. You have written down a secret code made of digits, and your friend writes down a guess of the same length.\n\nYou answer with a tally:\n• A bull is a digit in the guess that matches the secret in the same position.\n• A cow is a digit in the guess that appears in the secret but in a different position.\n\nEach digit of the secret can be used for at most one bull or cow, and the same is true for each digit of the guess. When there is a choice, count as many cows as possible. Bulls always come first: a digit that is a bull is never also counted as a cow.\n\nReturn the tally as a string \"xAyB\", where x is the number of bulls and y is the number of cows.\n\nRepeated digits are where people slip. If the secret is \"1000\" and the guess is \"1111\", the first 1 is a bull. The other three 1s in the guess have nothing left to match, because the secret only had one 1 and the bull has already used it. So the answer is \"1A0B\", not \"1A3B\".\n\nYou could pair digits up by hand, crossing them off as you go. But try it another way: what does the total number of digits the two codes have in common, ignoring position, tell you?",
+    "examples": [
+      {
+        "in": "secret = \"1807\", guess = \"7810\"",
+        "out": "\"1A3B\"  — the 8 is in the right place (1 bull). The 7, 1 and 0 are all in the secret, just in other places (3 cows)"
+      },
+      {
+        "in": "secret = \"1123\", guess = \"0111\"",
+        "out": "\"1A1B\"  — the second 1 lines up (1 bull). The guess has two more 1s, but the secret has only one 1 left over, so only one of them is a cow. The 0 is not in the secret at all"
+      },
+      {
+        "in": "secret = \"1000\", guess = \"1111\"",
+        "out": "\"1A0B\"  — the first 1 is a bull and uses up the only 1 in the secret, so the other three 1s score nothing"
+      }
+    ],
+    "constraints": [
+      "1 ≤ secret.length = guess.length ≤ 1000",
+      "Both strings contain only the digits 0–9, and digits may repeat",
+      "Aim for one pass over the strings and O(1) extra space (ten counters each)"
+    ],
+    "whyItMatters": "The obvious way to solve this is to pair digits up and cross them off, and with repeated digits it is easy to cross off the wrong one or use one twice. The neater way is to count instead of pairing. For each digit 0–9, the number of times the two codes can share it is the smaller of its two counts. Add those up and you get every match, bulls and cows together. Take away the bulls and the rest are cows. When a problem asks you to match things up, check whether it is really just asking how many matches there are. If so, counting is usually simpler than matching.",
+    "hint": "First count the bulls position by position, which is easy. Then forget about positions: for each digit, how many copies could the two codes share at most? Add that up for all ten digits. How is that total related to bulls + cows?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function getHint(secret, guess) {\n  const inSecret = new Array(10).fill(0);\n  const inGuess = new Array(10).fill(0);\n  let bulls = 0;\n\n  for (let i = 0; i < secret.length; i++) {\n    if (secret[i] === guess[i]) bulls++;\n    inSecret[+secret[i]]++;\n    inGuess[+guess[i]]++;\n  }\n\n  // Digits the two codes share, ignoring position.\n  // Every bull is one of these, so whatever is left over is a cow.\n  let shared = 0;\n  for (let d = 0; d < 10; d++) {\n    shared += Math.min(inSecret[d], inGuess[d]);\n  }\n\n  return bulls + \"A\" + (shared - bulls) + \"B\";\n}\n",
+      "notes": "One pass counts the bulls and fills in two tallies of how often each digit 0–9 appears in each code. Then, for each digit, min(count in secret, count in guess) is how many copies of it the codes share. Add those up and you get every digit the two codes have in common, whether in the right place or not. A bull is one of those shared digits that also happens to line up, so cows = shared − bulls.\n\nWhy this is the most cows possible: once the bulls are set aside, each digit d has (secret count − bulls on d) copies left in the secret and (guess count − bulls on d) left in the guess. You can pair up the smaller of those two numbers as cows. A leftover pair can never sit in the same position, because then it would have been a bull. That gives min(secret count, guess count) − bulls on d cows for each digit, and adding over every digit gives shared − bulls.\n\nTrace example 1: secret 1807, guess 7810.\n• Positions: 1/7, 8/8 ✓, 0/1, 7/0, so bulls = 1.\n• Secret has one each of 0, 1, 7, 8. The guess has one each of 0, 1, 7, 8. Shared = 4.\n• Cows = 4 − 1 = 3, giving \"1A3B\". ✓\n\nTrace example 2: secret 1123, guess 0111.\n• Positions: 1/0, 1/1 ✓, 2/1, 3/1, so bulls = 1.\n• Digit 1: secret 2, guess 3, min 2. Digit 0: secret 0, min 0. Digits 2 and 3: guess 0, min 0. Shared = 2.\n• Cows = 2 − 1 = 1, giving \"1A1B\". ✓\n\nTrace example 3: secret 1000, guess 1111.\n• Positions: 1/1 ✓, then 0/1 three times, so bulls = 1.\n• Digit 1: secret 1, guess 4, min 1. Digit 0: guess 0, min 0. Shared = 1.\n• Cows = 1 − 1 = 0, giving \"1A0B\". ✓\n\nTime O(n) for one pass plus ten additions. Space O(1): two arrays of ten counters, however long the codes are."
+    }
+  },
+  {
     "id": "the-paper-dragon",
     "date": "2026-12-17",
     "title": "The Paper Dragon",
