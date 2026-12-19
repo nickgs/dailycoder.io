@@ -22,6 +22,46 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-carolers-lanterns",
+    "date": "2026-12-19",
+    "title": "The Carolers' Lanterns",
+    "blurb": "Groups of carolers each borrow a lantern for their round of the village, and a lantern can go straight back out the moment it comes home. How few lanterns does the church need? Working out which group gets which lantern is the hard way. Sort the start times and the end times separately and you never have to know.",
+    "difficulty": "Medium",
+    "minutes": 10,
+    "tags": [
+      "sorting",
+      "two-pointers",
+      "intervals"
+    ],
+    "prompt": "On carol night, each group of singers borrows a lantern from the church for their round of the village. Group i sets out at time start_i and is back at time end_i, so it holds a lantern for the stretch [start_i, end_i). The start time is included and the end time is not.\n\nA lantern returned at time t can be lent out again at that same time t. So a group that ends at 5 and a group that starts at 5 can share one lantern.\n\nGiven the list of groups as [start, end] pairs, return the smallest number of lanterns the church needs so that every group has one for its whole round.\n\nYou could hand out lanterns one by one, deciding which free lantern each group should get and keeping track of who has what. Try ignoring that. Does it matter which lantern a group carries? What if you sorted all the start times into one list and all the end times into another, even though that splits each group's start from its own end?",
+    "examples": [
+      {
+        "in": "groups = [[1, 4], [2, 5], [7, 9]]",
+        "out": "2  — the first two groups are both out between 2 and 4. Both lanterns are back by 7, so the third group reuses one of them"
+      },
+      {
+        "in": "groups = [[1, 3], [3, 5], [5, 7]]",
+        "out": "1  — each group comes back at exactly the moment the next one sets out, so one lantern is passed along all evening"
+      },
+      {
+        "in": "groups = [[0, 10], [1, 3], [2, 6], [4, 8], [7, 9]]",
+        "out": "3  — the long round [0, 10] keeps one lantern all night. Never more than two of the others are out at the same time, for example [2, 6] and [4, 8] between 4 and 6. Five groups, three lanterns"
+      }
+    ],
+    "constraints": [
+      "1 ≤ number of groups ≤ 100,000",
+      "0 ≤ start_i < end_i ≤ 1,000,000,000",
+      "Aim for O(n log n) time, which is the cost of sorting"
+    ],
+    "whyItMatters": "The question sounds like it is about assigning lanterns to groups, but the answer is just a number: the most groups ever out at the same moment. You need at least that many, and handing back and reusing means you never need more. Once you see that, the identities stop mattering. Who returns a lantern makes no difference, only that one came back. Splitting each pair apart and sorting starts and ends separately feels like breaking the data, but you are only counting events, and the counts survive the split. When a problem tracks who holds what, ask whether it only really needs how many.",
+    "hint": "At any time t, how many lanterns are out? It is the number of groups that have set out by t, minus the number that are back by t. Neither count cares which group is which. Walk through the sorted start times, and keep a pointer into the sorted end times for the lanterns that have come back.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function lanternsNeeded(groups) {\n  const starts = groups.map(g => g[0]).sort((a, b) => a - b);\n  const ends = groups.map(g => g[1]).sort((a, b) => a - b);\n\n  let out = 0;   // lanterns out right now\n  let most = 0;  // the most that were ever out at once\n  let j = 0;     // how many lanterns have come back so far\n\n  for (const s of starts) {\n    // Anything due back by time s is back in the box first.\n    while (ends[j] <= s) {\n      out--;\n      j++;\n    }\n    out++;\n    most = Math.max(most, out);\n  }\n  return most;\n}\n",
+      "notes": "The answer is the largest number of groups out at the same moment. You need at least that many, because at that moment each of those groups has its own lantern. That many is also enough: whenever a group sets out, give it any lantern in the box. The number in use at any time equals the number of groups out, which never goes above the maximum, so the box is never empty when someone asks.\n\nTo find the maximum, notice that the count only goes up when a group sets out, so you only need to check right after each start. At start time s, the lanterns out are the groups that started by s minus the groups that ended by s. Sorting the starts gives the first count, and a pointer into the sorted ends gives the second. Ends are checked with <= so that a lantern returned at s is back in the box before the group starting at s takes one. That is the handoff rule.\n\nThe pointer never runs past the end of the list: every group ends after it starts, so the ends that are at or before s can never outnumber the starts already counted.\n\nTrace example 1: starts 1, 2, 7. Ends 4, 5, 9.\n• s = 1: nothing back. Out 1, most 1.\n• s = 2: the 4 isn't due yet. Out 2, most 2.\n• s = 7: the 4 and the 5 come back (out 0), then one goes out. Out 1.\n• Answer 2. ✓\n\nTrace example 2: starts 1, 3, 5. Ends 3, 5, 7.\n• s = 1: out 1. s = 3: the 3 comes back first, then out 1 again. s = 5: same with the 5.\n• Answer 1. ✓\n\nTrace example 3: starts 0, 1, 2, 4, 7. Ends 3, 6, 8, 9, 10.\n• s = 0: out 1. s = 1: out 2. s = 2: the 3 isn't due yet, out 3, most 3.\n• s = 4: the 3 comes back (out 2), then out 3. That returned lantern belonged to [1, 3], not to any group starting at 4, and it doesn't matter.\n• s = 7: the 6 comes back (out 2), then out 3.\n• Answer 3. ✓\n\nTime O(n log n) for the two sorts, then one linear walk. Space O(n) for the two sorted lists."
+    }
+  },
+  {
     "id": "the-codebreakers-tally",
     "date": "2026-12-18",
     "title": "The Codebreaker's Tally",
