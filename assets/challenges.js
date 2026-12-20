@@ -22,6 +22,46 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-wind-up-soldier",
+    "date": "2026-12-20",
+    "title": "The Wind-Up Soldier",
+    "blurb": "A clockwork soldier on the parlour floor follows the same little card of marching orders, over and over, until his key runs down. Does he stay by the tree, or march off under the sofa? You could follow him for hours. One trip through the card already tells you.",
+    "difficulty": "Easy",
+    "minutes": 10,
+    "tags": [
+      "simulation",
+      "geometry",
+      "math"
+    ],
+    "prompt": "A wind-up toy soldier stands on an endless parlour floor at the point (0, 0), facing north. His marching orders are a card of letters:\n• G: march one step forward in the direction he is facing.\n• L: turn 90° to the left on the spot.\n• R: turn 90° to the right on the spot.\n\nHe carries out the card from start to finish, then starts again from the top of the card, from wherever he ended up and facing whichever way he ended up facing. He repeats it forever.\n\nReturn true if he stays near the tree forever, meaning there is some circle around (0, 0) he never leaves. Return false if he wanders off and gets farther and farther away.\n\nYou could follow him for a few hundred rounds and see whether he drifts, but how many rounds is enough to be sure? Instead, carry out the card just once and look at two things: where he ends up and which way he is facing.",
+    "examples": [
+      {
+        "in": "card = \"GG\"",
+        "out": "false  — after one round he is at (0, 2), still facing north. Every round adds another two steps north, so he never comes back"
+      },
+      {
+        "in": "card = \"GGLLGG\"",
+        "out": "true  — two steps north, an about-turn, two steps south. He is back at (0, 0) after every round"
+      },
+      {
+        "in": "card = \"GGRG\"",
+        "out": "true  — after one round he is at (1, 2) facing east, not home. But round two takes him to (3, 1) facing south, round three to (2, -1) facing west, and round four to (0, 0) facing north. He walks a tilted square forever"
+      }
+    ],
+    "constraints": [
+      "1 ≤ card length ≤ 100",
+      "The card contains only the letters G, L and R",
+      "Aim for one pass over the card: O(n) time, O(1) space"
+    ],
+    "whyItMatters": "\"Forever\" sounds like something you can't check, and it is tempting to simulate a thousand rounds and hope that was enough. The trick is that every round is the same move. One round shifts him by some amount and turns him by some angle, and the next round makes the same move again, just rotated by that angle. If the turn is 0°, the shifts all point the same way and add up without end, unless the shift is zero. If the turn is 90°, 180° or 270°, then after four rounds (or two, for 180°) the shifts have pointed in directions that cancel out, and he is back home facing north. So one round tells you everything. Whenever a process repeats forever, ask what a single repetition does to the state. Often the whole infinite future follows from that one step.",
+    "hint": "Carry out the card once and write down where he ends up and which way he faces. If he is home, he stays home. If he still faces north and is not home, each round pushes him the same distance in the same direction. What happens if he faces east, south or west? Try following the GGRG example for four rounds.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function staysNearby(card) {\n  // Directions in clockwise order: north, east, south, west.\n  const dx = [0, 1, 0, -1];\n  const dy = [1, 0, -1, 0];\n  let x = 0, y = 0, d = 0; // start at the origin, facing north\n\n  for (const c of card) {\n    if (c === 'G') { x += dx[d]; y += dy[d]; }\n    else if (c === 'R') d = (d + 1) % 4;\n    else if (c === 'L') d = (d + 3) % 4;\n  }\n\n  // Home again, or facing a new way: either way he never escapes.\n  return (x === 0 && y === 0) || d !== 0;\n}\n",
+      "notes": "Carry out the card once, keeping track of his position (x, y) and his heading d, where 0, 1, 2, 3 mean north, east, south, west. Turning right adds 1 to d and turning left adds 3, both mod 4, which is the same as subtracting 1.\n\nAfter one round there are three cases.\n• He is back at (0, 0). Each round then starts and ends at the origin, so he never goes farther than he did in that first round. True.\n• He faces north and is not at the origin. The next round starts in exactly the same way the first one did, just shifted, so it moves him by the same (x, y) again. After k rounds he is k times as far away. False.\n• He faces any other direction. Each round makes the same move relative to the way he is facing, so each round's shift is the previous one rotated by the same angle. A 180° turn means round two exactly undoes round one. A 90° or 270° turn means four rounds shift him north, east, south and west by the same amount (in some order), which adds up to zero. Either way he is back at (0, 0) facing north after at most four rounds, and repeats the same path from then on. True.\n\nSo the answer is: home, or not facing north.\n\nTrace example 1, \"GG\": G to (0, 1), G to (0, 2). Not home, facing north. False. ✓\n\nTrace example 2, \"GGLLGG\": G, G to (0, 2). L faces west, L faces south. G to (0, 1), G to (0, 0). Home. True. ✓\n\nTrace example 3, \"GGRG\": G to (0, 1), G to (0, 2), R faces east, G to (1, 2). Not home, but facing east, so true. ✓ To check it by hand: one round means 2 steps forward, turn right, 1 step forward. Round two starts at (1, 2) facing east: 2 east to (3, 2), turn to face south, 1 south to (3, 1). Round three, facing south: 2 south to (3, -1), turn to face west, 1 west to (2, -1). Round four, facing west: 2 west to (0, -1), turn to face north, 1 north to (0, 0). The four corners (1, 2), (3, 1), (2, -1), (0, 0) form a tilted square.\n\nTime O(n) for one pass over the card. Space O(1)."
+    }
+  },
+  {
     "id": "the-carolers-lanterns",
     "date": "2026-12-19",
     "title": "The Carolers' Lanterns",
