@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-candle-chain",
+    "date": "2026-12-21",
+    "title": "The Candle Chain",
+    "blurb": "On the longest night, a few cottages light a candle in the window, and each hour every lit window passes its flame to the dark cottages next door. When is the whole village glowing? Following one candle at a time gets the wrong answer. Following them all at once gets the right one.",
+    "difficulty": "Medium",
+    "minutes": 12,
+    "tags": [
+      "graphs",
+      "breadth-first-search",
+      "matrices"
+    ],
+    "prompt": "A snowy village is laid out as a grid of plots. Each plot is one of:\n• L: a cottage with a lit candle in the window.\n• D: a cottage whose window is still dark.\n• .: an empty, snow-covered field.\n\nOn the longest night of the year, the villagers run a candle chain. Every hour, each cottage that is already lit passes its flame to every dark cottage directly north, south, east or west of it. Those cottages are lit from then on, and pass the flame along themselves the hour after. The flame can't cross an empty field, and it doesn't travel diagonally.\n\nReturn the number of hours until every cottage in the village is lit. If some cottage can never be reached, return -1.\n\nYou could re-scan the whole map once an hour until nothing changes, but that's slow on a big village. You could also work out how far each dark cottage is from each lit one, but there's a neater way: let all the candles spread at the same time, one ring per hour.",
+    "examples": [
+      {
+        "in": "village = [\"LDD\",\n           \"DD.\",\n           \".DD\"]",
+        "out": "4  — hour 1 lights the two neighbours of the top-left corner. Hour 2 lights the top-right cottage and the middle one. Hour 3 lights the middle of the bottom row, and hour 4 lights the bottom-right corner"
+      },
+      {
+        "in": "village = [\"LDD\",\n           \".DD\",\n           \"D.D\"]",
+        "out": "-1  — the cottage in the bottom-left corner has empty fields above it and to its right, so the flame can never get there"
+      },
+      {
+        "in": "village = [\"LDDDDDL\"]",
+        "out": "3  — the flame starts at both ends and the two meet in the middle. Following just the left candle would say 6 hours, which is wrong"
+      }
+    ],
+    "constraints": [
+      "1 ≤ rows, columns ≤ 10",
+      "Each plot is 'L', 'D' or '.'",
+      "If there are no dark cottages at all, the answer is 0",
+      "Aim for O(rows × columns) time: each cottage should be lit, and looked at, only once"
+    ],
+    "whyItMatters": "The tempting approach is to start from one lit cottage, see how far the flame gets, then start again from the next one, and somehow combine the results. That's a lot of work, and as the third example shows, it's easy to combine them wrongly. The trick is to put every candle on the starting line together, then light one ring at a time: everything one step from any candle, then everything two steps away, and so on. This is breadth-first search with several starting points at once. The number of rings you need is the answer, and any dark cottage that never gets reached means -1. The same idea answers many questions of the form \"how long until it reaches everything?\": rumours, infections, flood fills and frost, as well as \"how far is each cell from the nearest X?\"",
+    "hint": "Keep a list of the cottages that were lit most recently. Each hour, build a new list from their dark neighbours, and light those neighbours as soon as you add them so that nobody adds the same cottage twice. What should the list hold at hour 0? Stop when there are no dark cottages left, or when the list is empty.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function hoursUntilAllLit(village) {\n  const rows = village.length, cols = village[0].length;\n  const grid = village.map(row => row.split(''));\n  let frontier = [];   // the cottages that caught light most recently\n  let dark = 0;\n\n  // Every lit cottage starts the relay at the same moment.\n  for (let r = 0; r < rows; r++)\n    for (let c = 0; c < cols; c++) {\n      if (grid[r][c] === 'L') frontier.push([r, c]);\n      else if (grid[r][c] === 'D') dark++;\n    }\n\n  let hours = 0;\n  const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]];\n  while (dark > 0 && frontier.length > 0) {\n    const next = [];\n    for (const [r, c] of frontier)\n      for (const [dr, dc] of steps) {\n        const nr = r + dr, nc = c + dc;\n        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] === 'D') {\n          grid[nr][nc] = 'L';  // mark it now so nobody lights it twice\n          dark--;\n          next.push([nr, nc]);\n        }\n      }\n    frontier = next;\n    hours++;\n  }\n\n  return dark === 0 ? hours : -1;\n}\n",
+      "notes": "This is a breadth-first search that starts from every lit cottage at once, done one layer at a time.\n\nFirst scan the grid once. Put every 'L' into the frontier and count the 'D's. Then, each hour, go through the frontier and look at each cottage's four neighbours. Any neighbour that is still dark gets lit right away, so it can't be counted twice, and is added to the next frontier. When the hour is done, the next frontier becomes the frontier and the clock goes up by one.\n\nStop when nothing is left dark (return the hours) or when the frontier is empty but some cottages are still dark. In that case the flame has nowhere left to go, so the rest can never be lit: return -1. Checking dark > 0 in the loop condition means a village with no dark cottages returns 0 straight away, and the clock doesn't tick for a last empty hour.\n\nWhy lighting all candles together gives the right answer: a dark cottage is lit in the hour equal to its distance (in north/south/east/west steps over cottages) from the nearest candle. Breadth-first search reaches cells in order of distance, so the hour of the last ring is the largest of these distances, which is exactly when the last window lights up.\n\nEach cottage is lit at most once and checks four neighbours, so this is O(rows × columns) time and space."
+    }
+  },
+  {
     "id": "the-wind-up-soldier",
     "date": "2026-12-20",
     "title": "The Wind-Up Soldier",
