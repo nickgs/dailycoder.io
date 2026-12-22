@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-crowded-windowsill",
+    "date": "2026-12-22",
+    "title": "The Crowded Windowsill",
+    "blurb": "A long windowsill holds a row of pots, a few of them already home to a poinsettia, and no two poinsettias can sit side by side. How many more can you squeeze in? Counting each gap of empty pots works, as long as you treat the gaps at the ends differently. Or you can add two pretend pots, and then you don't have to.",
+    "difficulty": "Easy",
+    "minutes": 8,
+    "tags": [
+      "greedy",
+      "strings",
+      "counting"
+    ],
+    "prompt": "A café has a long windowsill with a row of pots on it, written as a string sill:\n• P: a pot that already has a poinsettia in it.\n• .: an empty pot.\n\nPoinsettias sulk if they're crowded, so no two may ever sit in neighbouring pots. The sill you're given already follows that rule.\n\nReturn the largest number of new poinsettias you can plant in the empty pots without any two poinsettias ending up side by side. You can't move the ones that are already there.\n\nThe sill splits into runs of empty pots, and each run can be counted on its own. Be careful, though: a run of 4 empty pots between two poinsettias holds fewer new plants than a run of 4 at the very end of the sill. Can you find one rule that handles every run, wherever it sits?",
+    "examples": [
+      {
+        "in": "sill = \"P....P\"",
+        "out": "1  — the pots right next to each poinsettia are off limits, which leaves only the middle two, and those are next to each other. Halving the run of 4 would say 2, which is wrong"
+      },
+      {
+        "in": "sill = \"..P.....\"",
+        "out": "3  — one in the very first pot, and two in the run on the right (for example, pots 4 and 6, counting from 0). The end pots only have a neighbour on one side, so they lose less space"
+      },
+      {
+        "in": "sill = \".....\"",
+        "out": "3  — with no poinsettias at all, plant in pots 0, 2 and 4"
+      }
+    ],
+    "constraints": [
+      "1 ≤ sill.length ≤ 10,000",
+      "Each character is 'P' or '.'",
+      "No two P's are next to each other in the input",
+      "Aim for one pass over the sill and O(1) extra space"
+    ],
+    "whyItMatters": "Each run of empty pots is its own little puzzle, and the obvious move is to count every run with its own formula. A run of k empty pots between two poinsettias loses a pot at each end, so it holds floor((k - 1) / 2). A run touching one end of the sill loses only one pot, so it holds floor(k / 2). An all-empty sill loses none and holds floor((k + 1) / 2). That's three cases, and it's easy to get one of them wrong.\n\nThe click is to add a pretend empty pot past each end of the sill. A plant can never go in a pretend pot, so it works just like a neighbour you have to keep clear of, and now every run is the in-between kind. One formula covers everything. Padding the edges of the input so the edge cases look like the middle is a trick you'll use again and again: sentinel nodes in linked lists, a border of walls around a grid, a zero at the start of a prefix-sum array.",
+    "hint": "Work out how many new plants fit in a run of k empty pots with a poinsettia on both sides. Try k = 1, 2, 3, 4 and 5 and look for the pattern. Then ask what you could put just past each end of the sill so that the end runs look the same.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function morePoinsettias(sill) {\n  // Pretend there's an empty pot just past each end of the sill.\n  // Now every run of empty pots has a poinsettia (or a pretend\n  // edge pot) on both sides, and they all follow one rule.\n  const padded = '.' + sill + '.';\n  let total = 0;\n  let run = 0;   // empty pots seen since the last poinsettia\n\n  for (const pot of padded) {\n    if (pot === '.') {\n      run++;\n    } else {\n      total += Math.floor((run - 1) / 2);\n      run = 0;\n    }\n  }\n  total += Math.floor((run - 1) / 2);   // the run that reaches the right end\n\n  return total;\n}\n",
+      "notes": "Why floor((k - 1) / 2) for a run between two poinsettias: the first and last empty pots touch a poinsettia, so only the middle k - 2 pots are usable, and in a row of m free pots you can plant every other one, starting with the first: ceil(m / 2) plants. With m = k - 2 that's ceil((k - 2) / 2), which equals floor((k - 1) / 2).\n\nThe pretend pots: wrapping the sill as '.' + sill + '.' makes an end run one pot longer, and that pot has the sill's edge where a poinsettia would be. So floor(((k + 1) - 1) / 2) = floor(k / 2), which is the right count for a run at one end. An all-empty sill grows by two and gives floor((k + 1) / 2), also right. Since the input never has two P's side by side, and the padding puts an empty pot before the first P and after the last, every run the loop sees has length at least 1, so the formula never goes negative.\n\nThe same answer comes from a greedy walk: go left to right and plant in any empty pot whose neighbours are both empty. Planting as early as you can never costs you anything, because it only blocks the pot to its right, and any plan that used that pot could shift that plant one pot left.\n\nOne pass, O(n) time. The padded string is a convenience; to save the copy, start run at 1 and add 1 to the final run instead."
+    }
+  },
+  {
     "id": "the-candle-chain",
     "date": "2026-12-21",
     "title": "The Candle Chain",
