@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-paper-crowns",
+    "date": "2026-12-23",
+    "title": "The Paper Crowns",
+    "blurb": "The crackers have been pulled, and some of the guests round the table are wearing their paper crowns. The host wants every crown sitting together in one unbroken arc, and she can swap any two guests at a time. How few swaps will it take? You don't need to plan where anyone goes. You only need to find the right stretch of seats.",
+    "difficulty": "Medium",
+    "minutes": 12,
+    "tags": [
+      "sliding-window",
+      "counting",
+      "strings"
+    ],
+    "prompt": "Christmas dinner is laid out on a round table, and the crackers have just been pulled. Going round the table from seat 0, the guests are written as a string table:\n• C: a guest wearing a paper crown.\n• .: a guest without one.\n\nThe table is round, so the last seat sits right next to seat 0.\n\nThe host wants a photo with all the crowned guests sitting together in one unbroken arc of seats. In one swap she can ask any two guests to trade places, whether or not they're sitting next to each other.\n\nReturn the smallest number of swaps that gets every crown into one unbroken arc. If the crowns are already together, or there are none at all, the answer is 0.",
+    "examples": [
+      {
+        "in": "table = \"C..C.C.CC..\"",
+        "out": "2  — there are 5 crowns, so they'll end up filling some run of 5 seats. Seats 3 to 7 read C . C . C, which already holds 3 crowns. Swap the bare seat 4 with the crown in seat 0, and the bare seat 6 with the crown in seat 8. No run of 5 seats holds 4 crowns, so 1 swap can't do it"
+      },
+      {
+        "in": "table = \"C.....CC\"",
+        "out": "0  — seats 6, 7 and 0 are next to each other round the table, so the three crowns are already together"
+      },
+      {
+        "in": "table = \".CC.C..C.C.C\"",
+        "out": "2  — 6 crowns. Reading the string as a straight line, no 6 seats in a row hold more than 3 crowns. Wrap round the end, though, and seats 9, 10, 11, 0, 1, 2 read C . C . C C, which holds 4. Swap bare seats 10 and 0 with the crowns in seats 4 and 7"
+      }
+    ],
+    "constraints": [
+      "1 ≤ table.length ≤ 100,000",
+      "Each character is 'C' or '.'",
+      "The last seat is next to seat 0",
+      "Aim for O(n) time and O(1) extra space"
+    ],
+    "whyItMatters": "The natural first move is to plan the swaps: pick the biggest cluster of crowns, then work out which stray crown should fill which gap. That's a matching problem, and it feels like it needs a search.\n\nThe click is to stop thinking about guests and think about the final picture instead. However the swaps go, the crowns end up filling one arc of exactly k seats, where k is the number of crowns. So guess the arc. Every bare guest inside it has to leave, and every swap can bring at most one crown in, so you need at least one swap per bare seat. One swap per bare seat is also enough: trade each one with a crown from outside the arc. The cost of an arc is simply how many bare seats it has, and the whole puzzle becomes: which run of k seats round the table already holds the most crowns?\n\nThat's a fixed-size sliding window. Moving the window one seat costs one subtraction and one addition, not a recount. The round table just means the window keeps sliding past the end of the string and wraps to seat 0. Turning \"find the best sequence of moves\" into \"pick the best final state and count what it costs\" works on a lot of puzzles that look like searches at first.",
+    "hint": "Let k be the number of crowns. When the host is done, the crowns fill some k seats in a row. If you already knew which k seats, how many swaps would it take? Then look for the k seats that make that number as small as you can, and don't forget the runs that wrap past the last seat.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function fewestSwaps(table) {\n  const n = table.length;\n  let k = 0;                        // how many guests wear a crown\n  for (const seat of table) if (seat === 'C') k++;\n  if (k === 0 || k === n) return 0;\n\n  // The crowns must end up filling some arc of exactly k seats.\n  // Slide a window of k seats all the way round the table and\n  // remember the most crowns any window already holds.\n  let inWindow = 0;\n  for (let i = 0; i < k; i++) if (table[i] === 'C') inWindow++;\n  let best = inWindow;\n\n  for (let start = 1; start < n; start++) {\n    // The window drops seat start - 1 and picks up seat start + k - 1,\n    // wrapping past the end of the string back to seat 0.\n    if (table[start - 1] === 'C') inWindow--;\n    if (table[(start + k - 1) % n] === 'C') inWindow++;\n    best = Math.max(best, inWindow);\n  }\n\n  // Every bare seat in the best arc needs exactly one swap.\n  return k - best;\n}\n",
+      "notes": "Why k - best is the answer. Pick any arc W of k seats as the target. A swap trades two guests, so it changes the number of crowns inside W by at most one. To fill W you have to raise its count from crowns(W) to k, which takes at least k - crowns(W) swaps. And that many is enough: pair each bare seat in W with a crown outside W (there are exactly as many of one as the other) and swap each pair. So the cheapest plan costs k minus the most crowns any arc already holds.\n\nThe window starts on seats 0 to k - 1 and then slides one seat at a time, n - 1 more times, so it visits every one of the n arcs on the table, including the ones that wrap round. The (start + k - 1) % n index does the wrapping, so you don't need to build table + table. Each slide drops one seat and adds one seat, so the whole thing is O(n) time and O(1) extra space.\n\nThe round table matters. In the third example, reading the string as a straight line says 3 swaps, but the best arc wraps past the end and needs only 2. When k is 0 or n, every arrangement already counts as together, so the function returns 0 straight away."
+    }
+  },
+  {
     "id": "the-crowded-windowsill",
     "date": "2026-12-22",
     "title": "The Crowded Windowsill",
