@@ -22,6 +22,46 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-twelve-days",
+    "date": "2026-12-24",
+    "title": "The Twelve Days",
+    "blurb": "Your true love keeps the song's promise: one gift on the first day, then each new day brings a fresh gift plus all the earlier ones again. How many presents is that in total? Adding up day by day works, but count gift by gift instead and the whole song folds into one line.",
+    "difficulty": "Easy",
+    "minutes": 8,
+    "tags": [
+      "math",
+      "counting",
+      "combinatorics"
+    ],
+    "prompt": "It's Christmas Eve, and your true love is taking the old song literally.\n\nThe gifts are numbered 1, 2, 3, and so on. Gift 1 is the partridge in a pear tree, gift 2 is the turtle doves, gift 3 is the French hens, and so on down the list.\n\nOn day d, you receive every gift from 1 up to d, and you get k copies of gift k. So:\n• Day 1: 1 partridge. That's 1 present.\n• Day 2: 2 turtle doves and 1 partridge. That's 3 presents.\n• Day 3: 3 French hens, 2 turtle doves and 1 partridge. That's 6 presents.\n\nNothing is ever taken back. The song can run for any number of days, not just twelve.\n\nGiven n, return the total number of presents you've received by the end of day n.",
+    "examples": [
+      {
+        "in": "n = 3",
+        "out": "10  — 1 on day 1, 3 on day 2 and 6 on day 3, so 1 + 3 + 6 = 10"
+      },
+      {
+        "in": "n = 5",
+        "out": "35  — gift by gift: the partridge comes on all 5 days (5 of them), the doves on 4 days, 2 at a time (8), the hens on 3 days, 3 at a time (9), the calling birds on 2 days, 4 at a time (8), and the gold rings once, 5 of them (5). 5 + 8 + 9 + 8 + 5 = 35"
+      },
+      {
+        "in": "n = 12",
+        "out": "364  — one present for every day of the year but one. 12 × 13 × 14 / 6 = 364"
+      }
+    ],
+    "constraints": [
+      "1 ≤ n ≤ 100,000",
+      "The answer fits safely in a JavaScript number for every allowed n",
+      "Aim for O(1) time: no loop over the days"
+    ],
+    "whyItMatters": "The obvious way is to follow the song. Day d brings 1 + 2 + ... + d presents, which is d(d+1)/2, so you add those up for every day. That's a loop, and to get rid of it you'd need a formula for a sum of sums.\n\nThe click is to count the other way round. Stop asking \"what did day d bring?\" and ask \"how many of gift k do I end up with?\" Gift k first turns up on day k and then comes back every day until the song ends, k at a time. That's n - k + 1 visits, so k × (n - k + 1) of gift k. For twelve days you get 12 partridges, 22 doves, 30 hens, and so on up to 42 geese and 42 swans in the middle, then back down to 12 drummers. The middle gifts win because they balance how many you get per day against how many days they keep coming.\n\nAdd it all up and you get n(n+1)(n+2)/6, which is also the number of ways to choose 3 things from n + 2. Counting the same total along a different axis turns up all the time: when counting one way gives you a nested sum, count each item's contribution instead.",
+    "hint": "Pick one gift, say the gold rings (gift 5) in a 12-day song. On which days do they turn up, and how many each time? Do that for a general gift k, then look for a pattern in the totals, or test a guess at a formula against n = 1, 2, 3.",
+    "solution": {
+      "lang": "javascript",
+      "code": "function totalGifts(n) {\n  // Gift k (the partridge is gift 1) first turns up on day k\n  // and then comes back every day until day n, k at a time.\n  // So it arrives on n - k + 1 days: k * (n - k + 1) in all.\n  //\n  // Adding k * (n - k + 1) for k = 1..n gives a closed form:\n  // the tetrahedral number n(n+1)(n+2)/6, which is also\n  // \"choose 3 things from n + 2\".\n  return n * (n + 1) * (n + 2) / 6;\n}\n",
+      "notes": "Why the formula holds. Day d brings T(d) = d(d+1)/2 presents, so the answer is T(1) + T(2) + ... + T(n). Counted by gift instead, it's the sum of k(n - k + 1) for k = 1 to n. Either way the total is n(n+1)(n+2)/6. You can check this by induction: going from n - 1 days to n days adds T(n) = n(n+1)/2, and (n-1)n(n+1)/6 + n(n+1)/2 = n(n+1)(n+2)/6.\n\nThere's also a counting proof. Take the numbers 1 to n + 2 and choose three of them, a < b < c. Each choice names exactly one present: copy number a of gift b - 1, handed over on day c - 2. Every present arises this way exactly once (copy j of gift k on day d comes from a = j, b = k + 1, c = d + 2, and j ≤ k < d + 1 keeps them in order). So the answer is C(n + 2, 3).\n\nn × (n+1) × (n+2) is always divisible by 6, because three numbers in a row always include a multiple of 3 and at least one even number. That means the division is exact and there's no rounding. For n = 100,000 the product is about 10^15, which is still below 2^53, so plain JavaScript numbers are fine. A loop over the days also works in O(n). The closed form is just tidier.\n\nTime O(1), space O(1)."
+    }
+  },
+  {
     "id": "the-paper-crowns",
     "date": "2026-12-23",
     "title": "The Paper Crowns",
