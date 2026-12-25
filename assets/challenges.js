@@ -22,6 +22,46 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-iced-gingerbread-row",
+    "date": "2026-12-25",
+    "title": "The Iced Gingerbread Row",
+    "blurb": "A row of gingerbread houses of different heights sits on a tray, and you pour icing over the lot until no more will stay. How much icing settles in the dips between them? It looks like you need to find every hollow and measure it, but each house only has to ask one question: how high can the icing above me possibly get?",
+    "difficulty": "Medium",
+    "minutes": 12,
+    "tags": [
+      "arrays",
+      "two-pointers",
+      "prefix-max"
+    ],
+    "prompt": "Merry Christmas! The gingerbread village is finished: a single row of houses on a long tray, each one exactly one unit wide and standing shoulder to shoulder with its neighbours. Some are tall, some are squat, and some spots in the row are empty (height 0).\n\nNow for the icing. You pour thick white icing over the whole row, slowly and from above, until it can't hold any more. Icing behaves like water: it fills every dip it can, its top settles flat, and anything that would spill over the left or right end of the row slides off the tray and is lost.\n\nYou're given the heights of the houses from left to right. Return the total amount of icing that stays on the tray, counted in unit squares (one unit wide by one unit tall).\n\nIcing that sits on top of the tallest house just slides off. Only icing trapped between taller houses stays.",
+    "examples": [
+      {
+        "in": "heights = [3, 0, 2, 0, 4]",
+        "out": "7  — the end houses are 3 and 4 tall, so the icing between them settles at height 3. That's 3 over the empty spot, 1 over the house of height 2, and 3 over the second empty spot: 3 + 1 + 3 = 7"
+      },
+      {
+        "in": "heights = [4, 2, 0, 3, 2, 5]",
+        "out": "9  — the icing levels off at 4, the shorter of the two end walls. Above the four inner houses that's 2 + 4 + 1 + 2 = 9"
+      },
+      {
+        "in": "heights = [1, 2, 3, 2, 1]",
+        "out": "0  — a pyramid has no hollows. Every drop runs downhill and off one end of the tray"
+      }
+    ],
+    "constraints": [
+      "0 ≤ heights.length ≤ 100,000",
+      "0 ≤ heights[i] ≤ 10,000",
+      "Aim for O(n) time. A bonus if you can do it with O(1) extra space"
+    ],
+    "whyItMatters": "The tempting way in is to hunt for hollows: find a dip, find the walls on either side, work out how deep it is, then worry about hollows nested inside bigger hollows. That gets messy fast.\n\nThe click is to stop thinking about hollows and think about one column at a time. The icing above a house can rise no higher than the tallest house somewhere to its left, and no higher than the tallest house somewhere to its right. It reaches exactly the lower of those two, and nothing else matters. So the answer is just the sum over every position of min(tallest on the left, tallest on the right) minus its own height, and never less than zero.\n\nYou could work out the tallest-to-the-left for every spot in one pass and the tallest-to-the-right in another. The second click gets rid of those arrays. Walk in from both ends at once. If the left wall you've seen so far is lower than the right one, you already know the left wall is what limits the next column on the left. Something at least as tall is waiting on the right, even if you haven't seen exactly what. So settle that column and step inward, and do the same from the right when that side is lower. A question about the whole row becomes a local decision made from whichever end is weaker. You can use the same trick whenever an answer depends on 'the best thing on each side'.",
+    "hint": "Forget about the hollows for a moment and look at a single house in the middle. How high could the icing above it possibly rise? Which two numbers from elsewhere in the row decide that?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function icingHeld(heights) {\n  // Icing over a house rises to the shorter of the tallest house on its\n  // left and the tallest house on its right. Walk in from both ends.\n  // Whichever side has the lower wall so far is the side we can settle:\n  // the other side is already known to have something at least as tall.\n  let left = 0;\n  let right = heights.length - 1;\n  let leftMax = 0;\n  let rightMax = 0;\n  let total = 0;\n\n  while (left < right) {\n    if (heights[left] <= heights[right]) {\n      // The right end is at least this tall, so leftMax is the limit here.\n      leftMax = Math.max(leftMax, heights[left]);\n      total += leftMax - heights[left];\n      left++;\n    } else {\n      // The left end is taller, so rightMax is the limit here.\n      rightMax = Math.max(rightMax, heights[right]);\n      total += rightMax - heights[right];\n      right--;\n    }\n  }\n  return total;\n}\n",
+      "notes": "Why it works. The icing above position i settles at level min(maxLeft(i), maxRight(i)), where maxLeft and maxRight include the house itself. That column holds that level minus heights[i]. Including the house itself means this is never negative.\n\nThe two-pointer version keeps one invariant. Suppose heights[left] ≤ heights[right]. Then the right side already has a house (the one at right) at least as tall as anything seen so far on the left. So for the column at left, the true maxRight is at least leftMax, and the limit really is leftMax. We can add leftMax - heights[left] and move on without ever knowing the exact maxRight. The other case mirrors it.\n\nChecking example 2, [4, 2, 0, 3, 2, 5]: the left side stays lower the whole way, so leftMax stays at 4 and the inner columns add 4-2, 4-0, 4-3, 4-2 = 2 + 4 + 1 + 2 = 9.\n\nA simpler version that's just as correct: build a prefix-max array from the left and a suffix-max array from the right, then sum min(prefix[i], suffix[i]) - heights[i]. That's O(n) time and O(n) space. The two-pointer walk is O(n) time and O(1) space. Empty and one-house rows hold nothing, and the loop handles both without special cases."
+    }
+  },
+  {
     "id": "the-twelve-days",
     "date": "2026-12-24",
     "title": "The Twelve Days",
