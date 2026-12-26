@@ -22,6 +22,47 @@
  */
 window.CHALLENGES = [
   {
+    "id": "the-sticky-thank-you-note",
+    "date": "2026-12-26",
+    "title": "The Sticky Thank-You Note",
+    "blurb": "Grandma is typing her Boxing Day thank-you notes on the keyboard she got for Christmas, and some of its keys stick, so a letter sometimes comes out two or three times. Could this messy line be the note she meant to type? Matching letter by letter gets fiddly fast. Squash each string into runs of the same letter and the answer is easy to see.",
+    "difficulty": "Easy",
+    "minutes": 8,
+    "tags": [
+      "strings",
+      "two-pointers",
+      "run-length"
+    ],
+    "prompt": "It's Boxing Day, and Grandma is working through her thank-you notes on the shiny new keyboard the family gave her for Christmas. It's a lovely keyboard, except that some keys stick. When a key sticks, the letter she pressed comes out more than once: one extra copy, or several, all in a row right where she typed it.\n\nThat's the only thing that goes wrong. The keyboard never skips a letter, never types the wrong letter, and never adds a letter she didn't just press.\n\nYou're given two strings: note, the word Grandma meant to type, and typed, what actually appeared on the screen. Return true if typed could have come from typing note on the sticky keyboard (sticking on any number of keys, including none), and false otherwise.\n\nCareful with double letters. If note has \"ee\", Grandma pressed e twice, so the screen must show at least two e's in that spot. A sticky key can turn \"ee\" into \"eeee\", but nothing can turn it into a single \"e\".",
+    "examples": [
+      {
+        "in": "note = \"thanks\", typed = \"tthannkksss\"",
+        "out": "true  — in runs, the note is t·h·a·n·k·s, one of each. The screen shows tt·h·a·nn·kk·sss: the same six letters in the same order, and every run is at least as long as the one in the note. The t, n, k and s keys stuck"
+      },
+      {
+        "in": "note = \"sweet\", typed = \"swwet\"",
+        "out": "false  — the note's runs are s·w·ee·t and the screen's are s·ww·e·t. The extra w is fine, since that key stuck. But Grandma pressed e twice and only one e appeared, and a sticky key can never take a letter away"
+      },
+      {
+        "in": "note = \"ribbon\", typed = \"rribbbonnb\"",
+        "out": "false  — every letter of \"ribbon\" does appear in order, and rr·i·bbb·o·nn is fine on its own. The problem is the b at the very end. It comes straight after the n's, so it isn't a repeat of the key she just pressed. It's a new letter the note never asked for"
+      }
+    ],
+    "constraints": [
+      "1 ≤ note.length, typed.length ≤ 1,000",
+      "Both strings contain only lowercase English letters",
+      "A sticky key adds extra copies of the letter just typed. It never drops a letter, swaps one, or adds a different letter",
+      "Aim for one pass over both strings, O(n + m) time and O(1) extra space"
+    ],
+    "whyItMatters": "The obvious way in is two fingers, one on each string, stepping forward together. If the letters match, move both. If they don't, check whether the screen letter repeats the one before it, and skip it if so. That works, but the edge cases are slippery. What about a double letter in the note? What if the note runs out while the screen still has letters left? Most wrong answers to this puzzle are a pointer that skipped one letter too many.\n\nThe click is to stop thinking in letters and think in runs. Squash \"tthannkksss\" into (t,2)(h,1)(a,1)(n,2)(k,2)(s,3) and \"thanks\" into (t,1)(h,1)(a,1)(n,1)(k,1)(s,1). A sticky key can only make a run longer. It can't create a run, delete one, or change its letter. So the whole question becomes: are the two lists of runs the same letters in the same order, with every typed run at least as long as its note run? All the tricky cases now fall out on their own. A doubled letter is just a run of length 2, and leftover letters are just a run with no partner.\n\nLook for this move whenever a process can only stretch or repeat things. Compare the runs, not the characters. It's the same shift of view behind run-length encoding, and it turns a fiddly scan into a short, readable loop.",
+    "hint": "Rewrite each string as groups of the same letter in a row, like \"sweet\" → s, w, ee, t. What can a sticky key do to a group, and what can it never do?",
+    "solution": {
+      "lang": "javascript",
+      "code": "function couldBeSticky(note, typed) {\n  // Walk both strings one run of identical letters at a time.\n  let i = 0;\n  let j = 0;\n  while (i < note.length || j < typed.length) {\n    // The next run must be the same letter in both. This also catches one\n    // string running out before the other (undefined !== a letter).\n    if (note[i] !== typed[j]) return false;\n    const ch = note[i];\n\n    let want = 0;\n    while (note[i] === ch) { i++; want++; }\n    let got = 0;\n    while (typed[j] === ch) { j++; got++; }\n\n    // A sticky key can only add copies, never remove them.\n    if (got < want) return false;\n  }\n  return true;\n}\n",
+      "notes": "O(n + m) time, O(1) extra space. Each pointer only moves forward, so every character of both strings is looked at once.\n\nWhy it's right. Split any string into maximal runs of one repeated letter. Pressing the keys of note in order makes exactly note's runs, and a sticky key repeats the letter just pressed, which only lengthens the run it lands in. It can't start a new run, because the copy matches its neighbour. It can't remove or reorder runs either. So typed is possible exactly when it has the same sequence of run letters as note and each typed run is at least as long. The opposite direction holds too: if those conditions are met, let the key stick for (got − want) extra copies in each run, and the keyboard produces typed exactly.\n\nThe loop checks exactly that. It compares the next run's letter in both strings, counts each run's length, and fails if the typed run is shorter. If one string ends while the other still has a run, note[i] or typed[j] is undefined and the letter check fails, which covers the last example's stray b.\n\nCommon slip: a letter-by-letter version that says \"if typed[j] equals typed[j − 1], skip it\" before trying to match note[i]. On note = \"aab\", typed = \"aab\" that version skips the second a as a repeat, then finds b where the note still wants an a, and wrongly answers false. Matching first and skipping second, or comparing whole runs as above, avoids that."
+    }
+  },
+  {
     "id": "the-iced-gingerbread-row",
     "date": "2026-12-25",
     "title": "The Iced Gingerbread Row",
